@@ -1,0 +1,462 @@
+% tests/test-rules.tex
+% Automated verification suite for the autolongs LuaLaTeX package.
+\documentclass{article}
+\usepackage{autolongs}
+\usepackage{luacode}
+
+\begin{luacode*}
+test_passed = 0
+test_failed = 0
+test_failures = {}
+
+local function extract_glyphs(head)
+    local out = {}
+    local n = head
+    while n do
+        if n.id == node.id("glyph") then
+            local cp = n.char
+            local comps = n.components
+            if comps then
+                -- Ligature node: inspect raw glyph name via font table to verify ligatures too
+                local f = font.getfont(n.font)
+                local char_info = f and f.characters and f.characters[cp]
+                local gname = char_info and char_info.name
+                out[#out + 1] = { cp = cp, name = gname, is_lig = true, str = extract_glyphs(comps).str }
+            else
+                local f = font.getfont(n.font)
+                local char_info = f and f.characters and f.characters[cp]
+                local gname = char_info and char_info.name
+                local ch
+                if cp < 0x110000 then
+                    ch = utf8.char(cp)
+                else
+                    ch = string.format("<U+%X>", cp)
+                end
+                out[#out + 1] = { cp = cp, name = gname, is_lig = false, str = ch }
+            end
+        elseif n.id == node.id("glue") then
+            out[#out + 1] = { cp = 0x20, name = "space", is_lig = false, str = " " }
+        elseif n.id == node.id("disc") then
+            -- Unbroken discretionary uses replace list
+            if n.replace then
+                local sub = extract_glyphs(n.replace)
+                out[#out + 1] = { cp = nil, name = "disc", is_lig = false, str = sub.str }
+            end
+        end
+        n = n.next
+    end
+    local sbuf = {}
+    for i = 1, #out do
+        sbuf[i] = out[i].str
+    end
+    return { items = out, str = table.concat(sbuf) }
+end
+
+local function extract_line_strings(vbox)
+    local lines = {}
+    local n = vbox.head
+    while n do
+        if n.id == node.id("hlist") then
+            lines[#lines + 1] = extract_glyphs(n.head).str
+        end
+        n = n.next
+    end
+    return lines
+end
+
+function check_box(label, boxnum, expected)
+    local b = tex.box[boxnum]
+    local res = extract_glyphs(b.head)
+    if res.str == expected then
+        test_passed = test_passed + 1
+    else
+        test_failed = test_failed + 1
+        local msg = string.format("FAIL [%s]: got '%s', expected '%s'", label, res.str, expected)
+        test_failures[#test_failures + 1] = msg
+        texio.write_nl("term and log", msg)
+    end
+end
+
+function check_no_longs(label, boxnum)
+    local b = tex.box[boxnum]
+    local res = extract_glyphs(b.head)
+    local has_longs = false
+    for i = 1, #res.items do
+        if res.items[i].cp == 0x017F or (res.items[i].str and res.items[i].str:find("\u{017F}", 1, true)) then
+            has_longs = true
+            break
+        end
+    end
+    if not has_longs then
+        test_passed = test_passed + 1
+    else
+        test_failed = test_failed + 1
+        local msg = string.format("FAIL [%s]: unexpected long s found in '%s'", label, res.str)
+        test_failures[#test_failures + 1] = msg
+        texio.write_nl("term and log", msg)
+    end
+end
+
+function check_has_ligature(label, boxnum, expected_decomp)
+    local b = tex.box[boxnum]
+    local n = b.head
+    local found = false
+    local seen = {}
+    while n do
+        if n.id == node.id("glyph") then
+            if n.components then
+                local decomp = extract_glyphs(n.components).str
+                seen[#seen + 1] = "lig(" .. decomp .. ")"
+                if decomp == expected_decomp then
+                    found = true
+                end
+            else
+                local cp = n.char
+                seen[#seen + 1] = (cp < 0x110000) and utf8.char(cp) or string.format("U+%X", cp)
+            end
+        end
+        n = n.next
+    end
+    if found then
+        test_passed = test_passed + 1
+    else
+        test_failed = test_failed + 1
+        local msg = string.format("FAIL [%s]: ligature '%s' not found in glyphs [%s]", label, tostring(expected_decomp), table.concat(seen, ", "))
+        test_failures[#test_failures + 1] = msg
+        texio.write_nl("term and log", msg)
+    end
+end
+
+function check_vbox_lines(label, boxnum, exp1, exp2)
+    local lines = extract_line_strings(tex.box[boxnum])
+    for i = 1, #lines do
+        lines[i] = lines[i]:gsub("^%s+", ""):gsub("%s+$", "")
+    end
+    if #lines >= 2 and lines[1] == exp1 and lines[2] == exp2 then
+        test_passed = test_passed + 1
+    else
+        test_failed = test_failed + 1
+        local msg = string.format("FAIL [%s]: got lines [%s], expected ['%s', '%s']", label, table.concat(lines, " | "), exp1, exp2)
+        test_failures[#test_failures + 1] = msg
+        texio.write_nl("term and log", msg)
+    end
+end
+
+function check_has_char_in_font(fontname, cp)
+    local f = font.getfont(font.current())
+    return f and f.characters and f.characters[cp] ~= nil
+end
+
+function report_summary()
+    texio.write_nl("term and log", "")
+    texio.write_nl("term and log", string.format("autolongs tests: %d passed, %d failed.", test_passed, test_failed))
+    if test_failed > 0 then
+        tex.error(string.format("%d autolongs test(s) failed!", test_failed))
+    end
+end
+\end{luacode*}
+
+\newbox\testbox
+\newcommand{\TestRule}[3]{%
+  \setbox\testbox\hbox{#2}%
+  \directlua{check_box("\luaescapestring{#1}", \number\testbox, "\luaescapestring{#3}")}%
+}
+\newcommand{\TestNoLongS}[2]{%
+  \setbox\testbox\hbox{#2}%
+  \directlua{check_no_longs("\luaescapestring{#1}", \number\testbox)}%
+}
+\newcommand{\TestHasLig}[3]{%
+  \setbox\testbox\hbox{#2}%
+  \directlua{check_has_ligature("\luaescapestring{#1}", \number\testbox, "\luaescapestring{#3}")}%
+}
+\newcommand{\TestFontNoLongS}[1]{%
+  \directlua{
+    local f = font.getfont(font.current())
+    if f and f.characters and f.characters[0x017F] then
+      texio.write_nl("term and log", "NOTE: font " .. "\luaescapestring{#1}" .. " actually contains U+017F")
+    end
+  }%
+}
+
+\newfontfamily\ebgEng[AutoLongS=english]{EB Garamond}
+\newfontfamily\ebgEngLate[AutoLongS=english-late]{EB Garamond}
+\newfontfamily\ebgEngXVII[AutoLongS=english-17c]{EB Garamond}
+\newfontfamily\ebgCont[AutoLongS=continental]{EB Garamond}
+\newfontfamily\ebgFr[AutoLongS=french]{EB Garamond}
+\newfontfamily\ebgIt[AutoLongS=italian]{EB Garamond}
+\newfontfamily\ebgEs[AutoLongS=spanish]{EB Garamond}
+\newfontfamily\ebgRomIt[
+  AutoLongS=english,
+  ItalicFeatures={AutoLongS=english-italic},
+]{EB Garamond}
+\newfontfamily\ebgHlig[
+  AutoLongS=english,
+  Ligatures={Common,Historic},
+]{EB Garamond}
+\newfontfamily\ebgHligCont[
+  AutoLongS=continental,
+  Ligatures={Common,Historic},
+]{EB Garamond}
+\newfontfamily\ebgShortSS[AutoLongS={preset=english, final-ss=short-short}]{EB Garamond}
+\newfontfamily\ebgHyphen[AutoLongS={preset=english, before-hyphen=long}]{EB Garamond}
+\newfontfamily\ebgProtBef[AutoLongS={preset=english, protect-before={d}}]{EB Garamond}
+\newfontfamily\ebgProtAft[AutoLongS={preset=english, protect-after={r}}]{EB Garamond}
+\newfontfamily\libEng[AutoLongS=english]{Libertinus Serif}
+\newfontfamily\lmNoLongS[AutoLongS=english]{lmroman10-regular.otf}
+
+\autolongsdefine{mycustom}{preset=italian, before-h=short}
+\newfontfamily\ebgCustom[AutoLongS=mycustom]{EB Garamond}
+\newfontfamily\cormEng{CormorantGaramond}[
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  Numbers        = OldStyle,
+  Ligatures      = {Common,Historic},
+  AutoLongS      = english,
+  ItalicFeatures = {AutoLongS=english-italic},
+]
+
+\begin{document}
+
+% --------------------------------------------------------------------
+% 1. English 18th-century preset (EB Garamond)
+% --------------------------------------------------------------------
+{\ebgEng
+  \TestRule{en:sin}{sin}{ſin}
+  \TestRule{en:house}{house}{houſe}
+  \TestRule{en:his}{his}{his}
+  \TestRule{en:complains}{complains}{complains}
+  \TestRule{en:satisfy}{satisfy}{ſatisfy}
+  \TestRule{en:satisfaction}{satisfaction}{ſatisfaction}
+  \TestRule{en:misfortune}{misfortune}{misfortune}
+  \TestRule{en:blissful}{blissful}{bliſsful}
+  \TestRule{en:successful}{successful}{ſucceſsful}
+  \TestRule{en:offset}{offset}{offset}
+  \TestRule{en:offspring}{offspring}{offspring}
+  \TestRule{en:selfsame}{selfsame}{ſelfsame}
+  \TestRule{en:husband}{husband}{husband}
+  \TestRule{en:ask}{ask}{ask}
+  \TestRule{en:skin}{skin}{skin}
+  \TestRule{en:crossbow}{crossbow}{croſsbow}
+  \TestRule{en:passkey}{passkey}{paſskey}
+  \TestRule{en:she}{she}{ſhe}
+  \TestRule{en:shall}{shall}{ſhall}
+  \TestRule{en:wash}{wash}{waſh}
+  \TestRule{en:less}{less}{leſs}
+  \TestRule{en:cross}{cross}{croſs}
+  \TestRule{en:possible}{possible}{poſsible}
+  \TestRule{en:passing}{passing}{paſsing}
+  \TestRule{en:possess}{possess}{poſseſs}
+  \TestRule{en:possession}{possession}{poſseſsion}
+  \TestRule{en:assassin}{assassin}{aſsaſsin}
+  \TestRule{en:Mississippi}{Mississippi}{Miſsiſsippi}
+  \TestRule{en:mistressship}{mistressship}{miſtreſsſhip}
+  % Punctuation & apostrophes
+  \TestRule{en:closd}{clos'd}{clos'd}
+  \TestRule{en:blessd}{bless'd}{bleſs'd}
+  \TestRule{en:ist}{is't}{is't}
+  \TestRule{en:kings}{king's}{king's}
+  \TestRule{en:this.}{this.}{this.}
+  \TestRule{en:gas,}{gas,}{gas,}
+  \TestRule{en:cross-roads}{cross-roads}{croſs-roads}
+  \TestRule{en:gas-light}{gas-light}{gas-light}
+  \TestRule{en:Mrs.}{Mrs.}{Mrs.}
+  \TestRule{en:Esq.}{Esq.}{Eſq.}
+  % Uppercase
+  \TestRule{en:Sisters}{Sisters}{Siſters}
+  \TestRule{en:ASSESS}{ASSESS}{ASSESS}
+  \TestRule{en:NewsStand}{NewsStand}{NewsStand}
+  % SmallCaps must never contain long s
+  \TestNoLongS{en:smallcaps}{\textsc{possible}}
+  % Manual overrides
+  \TestRule{en:shorts}{mi\shorts shapen}{misſhapen}
+  \TestRule{en:textshorts}{\textshorts{possible}}{possible}
+  \TestRule{en:textlongs-it}{\autolongs[italian]{illustrissimo}}{illuſtriſsimo}
+  \TestRule{en:addff-off}{\addfontfeatures{AutoLongS=Off}possible}{possible}
+  \TestRule{en:addff-it}{\addfontfeatures{AutoLongS=italian}illustrissimo}{illuſtriſsimo}
+  % Discretionary unbroken
+  \TestRule{en:disc-unbroken}{mas\discretionary{-}{}{}ter}{maſter}
+  % Discretionary broken across lines
+  \setbox\testbox\vbox{\hsize=1em\parindent=0pt\noindent\hspace{0pt}mas\discretionary{-}{}{}ter\par}
+  \directlua{check_vbox_lines("en:disc-broken", \number\testbox, "mas-", "ter")}
+}
+
+% --------------------------------------------------------------------
+% 2. Libertinus Serif sanity check
+% --------------------------------------------------------------------
+{\libEng
+  \TestRule{lib:possible}{possible}{poſsible}
+  \TestRule{lib:satisfaction}{satisfaction}{ſatisfaction}
+  \TestRule{lib:offset}{offset}{offset}
+}
+
+% --------------------------------------------------------------------
+% 3. english-late preset
+% --------------------------------------------------------------------
+{\ebgEngLate
+  \TestRule{enlate:husband}{husband}{huſband}
+  \TestRule{enlate:ask}{ask}{aſk}
+  \TestRule{enlate:skin}{skin}{ſkin}
+  \TestRule{enlate:possible}{possible}{poſsible}
+  \TestRule{enlate:satisfy}{satisfy}{ſatisfy}
+  \TestRule{enlate:offset}{offset}{offset}
+}
+
+% --------------------------------------------------------------------
+% 4. english-17c & english-italic
+% --------------------------------------------------------------------
+{\ebgEngXVII
+  \TestRule{en17:possible}{possible}{poſſible}
+  \TestRule{en17:possess}{possess}{poſſeſs}
+  \TestRule{en17:less}{less}{leſs}
+}
+{\ebgRomIt
+  \TestRule{romit:upright}{possible}{poſsible}
+  \TestRule{romit:italic}{\textit{possible}}{poſſible}
+}
+
+% --------------------------------------------------------------------
+% 5. continental / latin
+% --------------------------------------------------------------------
+{\ebgCont
+  \TestRule{cont:esse}{esse}{eſſe}
+  \TestRule{cont:possum}{possum}{poſſum}
+  \TestRule{cont:satisfactio}{satisfactio}{ſatisfactio}
+  \TestRule{cont:offset}{offset}{offſet}
+}
+
+% --------------------------------------------------------------------
+% 6. french
+% --------------------------------------------------------------------
+{\ebgFr
+  \TestRule{fr:aussi}{aussi}{auſſi}
+  \TestRule{fr:possible}{possible}{poſſible}
+  \TestRule{fr:sil}{s'il}{s'il}
+  \TestRule{fr:sujets}{sujets}{ſujets}
+  \TestRule{fr:satisfaction}{satisfaction}{ſatisfaction}
+  \TestRule{fr:deshoneste}{deshoneste}{deshoneſte}
+}
+
+% --------------------------------------------------------------------
+% 7. italian
+% --------------------------------------------------------------------
+{\ebgIt
+  \TestRule{it:essere}{essere}{eſſere}
+  \TestRule{it:illustrissimo}{illustrissimo}{illuſtriſsimo}
+  \TestRule{it:passione}{passione}{paſsione}
+  \TestRule{it:cosi}{così}{così}
+  \TestRule{it:passo}{passò}{paſsò}
+  \TestRule{it:sbaglio}{sbaglio}{sbaglio}
+  \TestRule{it:soddisfare}{soddisfare}{ſoddisfare}
+  \TestRule{it:sinformassero}{s'informassero}{s'informaſſero}
+}
+
+% --------------------------------------------------------------------
+% 8. spanish
+% --------------------------------------------------------------------
+{\ebgEs
+  \TestRule{es:satisfaccion}{satisfaccion}{ſatisfaccion}
+  \TestRule{es:presbytero}{presbytero}{presbytero}
+  \TestRule{es:deshonesto}{deshonesto}{deshoneſto}
+  \TestRule{es:passa}{passa}{paſſa}
+  \TestRule{es:passion}{passion}{paſsion}
+  \TestRule{es:asi}{así}{así}
+}
+
+% --------------------------------------------------------------------
+% 9. Custom toggles & \autolongsdefine
+% --------------------------------------------------------------------
+{\ebgShortSS
+  \TestRule{custom:final-ss-cross}{cross}{cross}
+  \TestRule{custom:final-ss-possess}{possess}{poſsess}
+}
+{\ebgHyphen
+  \TestRule{custom:before-hyphen}{gas-light}{gaſ-light}
+}
+{\ebgProtBef
+  \TestRule{custom:protect-before}{wisdom}{wisdom}
+}
+{\ebgProtAft
+  \TestRule{custom:protect-after}{first}{first}
+}
+{\ebgCustom
+  \TestRule{custom:defined-preset}{deshonesto}{deshoneſto}
+  \TestRule{custom:defined-preset-it}{illustrissimo}{illuſtriſsimo}
+}
+
+% --------------------------------------------------------------------
+% 10. Historical ligatures (hlig) on EB Garamond
+% --------------------------------------------------------------------
+{\ebgHlig
+  \TestHasLig{hlig:st}{first}{ſt}
+  \TestHasLig{hlig:si}{sin}{ſi}
+  \TestHasLig{hlig:sl}{slow}{ſl}
+  \TestHasLig{hlig:sh}{she}{ſh}
+}
+{\ebgHligCont
+  \TestHasLig{hlig:ss}{esse}{ſſ}
+}
+
+% --------------------------------------------------------------------
+% 11. Font with/without U+017F check
+% --------------------------------------------------------------------
+{\lmNoLongS
+  \setbox\testbox\hbox{possible}%
+  \directlua{
+    local f = font.getfont(font.current())
+    local has_longs = f and f.characters and f.characters[0x017F] ~= nil
+    if has_longs then
+      check_box("lm:has-longs-converts", \number\testbox, "poſsible")
+    else
+      check_box("lm:no-longs-skips", \number\testbox, "possible")
+    end
+  }%
+}
+\newfontfamily\herosTest[AutoLongS=english]{texgyreheros-regular.otf}
+{\herosTest
+  \setbox\testbox\hbox{possible}%
+  \directlua{
+    local f = font.getfont(font.current())
+    local has_longs = f and f.characters and f.characters[0x017F] ~= nil
+    if has_longs then
+      check_box("heros:has-longs-converts", \number\testbox, "poſsible")
+    else
+      check_box("heros:no-longs-skips", \number\testbox, "possible")
+    end
+  }%
+}
+
+% --------------------------------------------------------------------
+% 12. Cormorant Garamond (english / english-italic / hlig / SmallCaps)
+% --------------------------------------------------------------------
+{\cormEng
+  \TestRule{corm:possible}{possible}{poſsible}
+  \TestRule{corm:satisfaction}{satisfaction}{ſatisfaction}
+  \TestRule{corm:husband}{husband}{husband}
+  \TestRule{corm:offset}{offset}{offset}
+  \TestRule{corm:italic-possible}{\textit{possible}}{poſſible}
+  \TestNoLongS{corm:smallcaps}{\textsc{possible}}
+  \TestHasLig{corm:hlig-st}{first}{ſt}
+  % Cormorant Garamond's calt maps longs -> longs.short (U+F015E) before
+  % forming longs_i.liga and longs_h.liga.
+  \setbox\testbox\hbox{sin}%
+  \directlua{check_has_ligature("corm:hlig-si", \number\testbox, utf8.char(0xF015E) .. "i")}%
+  \setbox\testbox\hbox{she}%
+  \directlua{check_has_ligature("corm:hlig-sh", \number\testbox, utf8.char(0xF015E) .. "h")}%
+}
+
+% --------------------------------------------------------------------
+% 13. Separate SmallCapsFont (no +smcp feature set by fontspec)
+% --------------------------------------------------------------------
+\newfontfamily\scFontTest[
+  AutoLongS     = english,
+  SmallCapsFont = {EBGaramond-Regular.otf},
+]{EB Garamond}
+{\scFontTest
+  \TestNoLongS{scfont:smallcaps}{\textsc{possible}}
+}
+
+\directlua{report_summary()}
+\end{document}

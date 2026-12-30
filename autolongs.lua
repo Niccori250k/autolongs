@@ -1,3 +1,25 @@
+--
+-- This is file `autolongs.lua',
+-- generated with the docstrip utility.
+--
+-- The original source files were:
+--
+-- autolongs.dtx  (with options: `lua')
+-- 
+-- This is a generated file.
+-- 
+-- Copyright 2026 autolongs contributors
+-- 
+-- This file may be distributed and/or modified under the
+-- conditions of the LaTeX Project Public License, either
+-- version 1.3c of this license or (at your option) any later
+-- version.  The latest version of this license is in
+-- 
+--    https://www.latex-project.org/lppl.txt
+-- 
+-- and version 1.3c or later is part of all distributions of
+-- LaTeX version 2009/09/24 or later.
+-- 
 -- autolongs.lua
 -- Automatic contextual long s (U+017F) via LuaTeX / luaotfload GSUB injection.
 -- Part of the autolongs LaTeX package.
@@ -23,7 +45,6 @@ local function warn(msg)
         texio.write_nl("term and log", "Package autolongs Warning: " .. msg)
     end
 end
-
 ------------------------------------------------------------------------
 -- Unicode Latin lowercase & accented vowel classification
 ------------------------------------------------------------------------
@@ -39,14 +60,14 @@ local LATIN_RANGES = {
 }
 
 local EXTRA_LOWER = {
-    0x00DF, -- ß
-    0x0131, -- ı
-    0x0133, -- ĳ
-    0x0138, -- ĸ
-    0x0149, -- ŉ
-    0x0153, -- œ
-    0x017F, -- ſ
-    0x0237, -- ȷ
+    0x00DF, -- sharp s (U+00DF)
+    0x0131, -- dotless i (U+0131)
+    0x0133, -- ij (U+0133)
+    0x0138, -- kra (U+0138)
+    0x0149, -- n preceded by apostrophe (U+0149)
+    0x0153, -- oe (U+0153)
+    0x017F, -- long s (U+017F)
+    0x0237, -- dotless j (U+0237)
 }
 
 local VOWEL_BASES = {
@@ -59,53 +80,53 @@ local VOWEL_BASES = {
 }
 
 local STATIC_ACCENTED_LOWER_VOWELS = {
-    -- Latin-1 Supplement
-    0x00E0, 0x00E1, 0x00E2, 0x00E3, 0x00E4, 0x00E5, -- à-å
-    0x00E8, 0x00E9, 0x00EA, 0x00EB,                 -- è-ë
-    0x00EC, 0x00ED, 0x00EE, 0x00EF,                 -- ì-ï
-    0x00F2, 0x00F3, 0x00F4, 0x00F5, 0x00F6,         -- ò-ö
-    0x00F9, 0x00FA, 0x00FB, 0x00FC,                 -- ù-ü
-    0x00FD, 0x00FF,                                 -- ý, ÿ
+    -- Latin-1 Supplement (a/e/i/o/u/y with diacritics)
+    0x00E0, 0x00E1, 0x00E2, 0x00E3, 0x00E4, 0x00E5,
+    0x00E8, 0x00E9, 0x00EA, 0x00EB,
+    0x00EC, 0x00ED, 0x00EE, 0x00EF,
+    0x00F2, 0x00F3, 0x00F4, 0x00F5, 0x00F6,
+    0x00F9, 0x00FA, 0x00FB, 0x00FC,
+    0x00FD, 0x00FF,
     -- Latin Extended-A
-    0x0101, 0x0103, 0x0105,                         -- ā, ă, ą
-    0x0113, 0x0115, 0x0117, 0x0119, 0x011B,         -- ē, ĕ, ė, ę, ě
-    0x0129, 0x012B, 0x012D, 0x012F,                 -- ĩ, ī, ĭ, į
-    0x014D, 0x014F, 0x0151,                         -- ō, ŏ, ő
-    0x0169, 0x016B, 0x016D, 0x016F, 0x0171, 0x0173, -- ũ, ū, ŭ, ů, ű, ų
-    0x0177,                                         -- ŷ
-    -- Latin Extended-B caron vowels
-    0x01CE, 0x01D0, 0x01D2, 0x01D4,                 -- ǎ, ǐ, ǒ, ǔ
-    0x01D6, 0x01D8, 0x01DA, 0x01DC,                 -- ǖ, ǘ, ǚ, ǜ
-    0x01DF, 0x01E1, 0x01EB, 0x01ED,                 -- ǟ, ǡ, ǫ, ǭ
-    0x01FB, 0x01FD, 0x01FF,                         -- ǻ, ǽ, ǿ
-    0x0201, 0x0203, 0x0205, 0x0207, 0x0209, 0x020B, -- ȁ-ȋ
-    0x020D, 0x020F, 0x0215, 0x0217,                 -- ȍ-ȗ
+    0x0101, 0x0103, 0x0105,
+    0x0113, 0x0115, 0x0117, 0x0119, 0x011B,
+    0x0129, 0x012B, 0x012D, 0x012F,
+    0x014D, 0x014F, 0x0151,
+    0x0169, 0x016B, 0x016D, 0x016F, 0x0171, 0x0173,
+    0x0177,
+    -- Latin Extended-B accented and caron vowels
+    0x01CE, 0x01D0, 0x01D2, 0x01D4,
+    0x01D6, 0x01D8, 0x01DA, 0x01DC,
+    0x01DF, 0x01E1, 0x01EB, 0x01ED,
+    0x01FB, 0x01FD, 0x01FF,
+    0x0201, 0x0203, 0x0205, 0x0207, 0x0209, 0x020B,
+    0x020D, 0x020F, 0x0215, 0x0217,
     0x0227, 0x0229, 0x022B, 0x022D, 0x022F, 0x0231, 0x0233,
 }
 
 local I_CLASS = {
     0x0069, -- i
-    0x00EC, -- ì
-    0x00ED, -- í
-    0x00EE, -- î
-    0x00EF, -- ï
-    0x0129, -- ĩ
-    0x012B, -- ī
-    0x012D, -- ĭ
-    0x012F, -- į
-    0x0131, -- ı
-    0x01D0, -- ǐ
-    0x1EC9, -- ỉ
-    0x1ECB, -- ị
+    0x00EC, -- i grave
+    0x00ED, -- i acute
+    0x00EE, -- i circumflex
+    0x00EF, -- i diaeresis
+    0x0129, -- i tilde
+    0x012B, -- i macron
+    0x012D, -- i breve
+    0x012F, -- i ogonek
+    0x0131, -- dotless i
+    0x01D0, -- i caron
+    0x1EC9, -- i hook above
+    0x1ECB, -- i dot below
 }
 
 local F_GLYPHS = {
     0x0066, -- f
-    0xFB00, -- ﬀ
-    0xFB01, -- ﬁ
-    0xFB02, -- ﬂ
-    0xFB03, -- ﬃ
-    0xFB04, -- ﬄ
+    0xFB00, -- ff ligature (U+FB00)
+    0xFB01, -- fi ligature (U+FB01)
+    0xFB02, -- fl ligature (U+FB02)
+    0xFB03, -- ffi ligature (U+FB03)
+    0xFB04, -- ffl ligature (U+FB04)
 }
 
 local function build_char_classes()
@@ -180,7 +201,6 @@ local function build_char_classes()
 end
 
 local ALL_LOWER, ALL_LOWER_SET, ACCENTED_LOWER_VOWELS = build_char_classes()
-
 ------------------------------------------------------------------------
 -- Presets & configuration schema
 ------------------------------------------------------------------------
@@ -381,13 +401,12 @@ local function canonical_key(cfg)
         normalize_char_list_str(cfg.protect_after),
     }, "|")
 end
-
 ------------------------------------------------------------------------
 -- Profile registry & GSUB feature builder
 ------------------------------------------------------------------------
 
-local presets = {}        -- name (lowercase) -> cfg
-local preset_ids = {}     -- name (lowercase) -> profile.id
+local presets = {}         -- name (lowercase) -> cfg
+local preset_ids = {}      -- name (lowercase) -> profile.id
 local profiles_by_key = {} -- canonical_key -> profile
 local profiles_by_id = {}  -- profile.id -> profile
 local next_profile_num = 0
@@ -490,7 +509,7 @@ local function build_spec(tag, cfg)
     local protect_after_cps = parse_char_list(cfg.protect_after)
 
     local dataset = {
-        -- Stage 1: contextual s (U+0073) -> ſ (U+017F)
+        -- Stage 1: contextual s (U+0073) -> long s (U+017F)
         {
             name       = tag,
             type       = "chainsubstitution",
@@ -547,7 +566,7 @@ local function build_spec(tag, cfg)
                 local protect_after_set = {}
                 if cfg.after_f == "short" then
                     protect_after_set[0x0066] = true -- f
-                    protect_after_set[0xFB00] = true -- ﬀ
+                    protect_after_set[0xFB00] = true -- ff ligature (U+FB00)
                 end
                 for i = 1, #protect_after_cps do
                     protect_after_set[protect_after_cps[i]] = true
@@ -669,7 +688,6 @@ local function build_spec(tag, cfg)
         dataset = dataset,
     }
 end
-
 local function normalize_opts(opts, base)
     local cfg = copy_cfg(base or (default_profile and default_profile.cfg) or BUILTIN_PRESETS.english)
     if type(opts) == "table" then
@@ -791,7 +809,6 @@ for alias, target in next, PRESET_ALIASES do
     preset_ids[alias] = preset_ids[target]
 end
 default_profile = profiles_by_id[preset_ids.english]
-
 ------------------------------------------------------------------------
 -- luaotfload feature registration
 ------------------------------------------------------------------------

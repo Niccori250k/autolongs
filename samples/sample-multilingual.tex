@@ -1,0 +1,144 @@
+% samples/sample-multilingual.tex
+% Cormorant Garamond multilingual specimen showcasing Continental/Latin,
+% French, Italian, and Spanish presets on public-domain Wikisource texts.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{autolongs}
+
+\setmainfont{CormorantGaramond}[
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  Numbers        = OldStyle,
+  Ligatures      = {Common,Historic},
+]
+
+\newfontfamily\cormLatin{CormorantGaramond}[
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  Numbers        = OldStyle,
+  Ligatures      = {Common,Historic},
+  AutoLongS      = continental,
+]
+\newfontfamily\cormFrench{CormorantGaramond}[
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  Numbers        = OldStyle,
+  Ligatures      = {Common,Historic},
+  AutoLongS      = french,
+]
+\newfontfamily\cormItalian{CormorantGaramond}[
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  Numbers        = OldStyle,
+  Ligatures      = {Common,Historic},
+  AutoLongS      = italian,
+]
+\newfontfamily\cormSpanish{CormorantGaramond}[
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  Numbers        = OldStyle,
+  Ligatures      = {Common,Historic},
+  AutoLongS      = spanish,
+]
+
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\scshape Multilingual Classical Specimens}\\[0.6em]
+  {\large Typeset in \textit{Cormorant Garamond} with \textsf{autolongs}}
+\end{center}
+\vspace{1.0em}
+
+\section*{\scshape I. Latin (\texttt{continental})}
+\noindent\textit{Isaac Newton, Philosophi\ae{} Naturalis Principia Mathematica (1687)}
+\vspace{0.4em}
+
+{\cormLatin
+\noindent\textbf{Lex I.} Corpus omne perseverare in statu suo quiescendi
+vel movendi uniformiter in directum, nisi quatenus a viribus impressis
+cogitur statum illum mutare.
+
+\medskip
+\noindent\textbf{Lex II.} Mutationem motus proportionalem esse vi motrici
+impress\ae{}, et fieri secundum lineam rectam qua vis illa imprimitur.
+
+\medskip
+\noindent\textbf{Lex III.} Actioni contrariam semper et \ae{}qualem esse
+reactionem: sive corporum duorum actiones in se mutuo semper esse
+\ae{}quales et in partes contrarias dirigi.
+}
+
+\medskip
+\noindent\textit{Marcus Tullius Cicero, In Catilinam I}
+\vspace{0.4em}
+
+{\cormLatin
+\noindent Quo usque tandem abutere, Catilina, patientia nostra? Quam diu
+etiam furor iste tuus nos eludet? Quem ad finem sese effrenata iactabit
+audacia?
+}
+
+\vspace{1.0em}
+\section*{\scshape II. French (\texttt{french})}
+\noindent\textit{Ren\'e Descartes, Discours de la m\'ethode (1637), Premi\`ere partie}
+\vspace{0.4em}
+
+{\cormFrench
+\noindent Le bon sens est la chose du monde la mieux partag\'ee : car
+chacun pense en \^etre si bien pourvu, que ceux m\^eme qui sont les plus
+difficiles \`a contenter en toute autre chose n'ont point coutume d'en
+d\'esirer plus qu'ils en ont.
+}
+
+\vspace{1.0em}
+\section*{\scshape III. Italian (\texttt{italian})}
+\noindent\textit{Niccol\`o Machiavelli, Il Principe (1532), Dedica \& Cap.\ I}
+\vspace{0.4em}
+
+{\cormItalian
+\noindent Sogliono il pi\`u delle volte coloro che desiderano acquistare
+grazia appresso un Principe, farsegli innanzi con quelle cose, che tra le
+loro abbino pi\`u care, o delle quali vegghino lui pi\`u dilettarsi.
+
+\medskip
+\noindent Tutti gli Stati, tutti i dominii che hanno avuto, e hanno
+imperio sopra gli uomini, sono stati e sono o Repubbliche o Principati.
+}
+
+\vspace{1.0em}
+\section*{\scshape IV. Spanish (\texttt{spanish})}
+\noindent\textit{Miguel de Cervantes, Don Quijote de la Mancha (1605), Cap.\ I}
+\vspace{0.4em}
+
+{\cormSpanish
+\noindent En un lugar de la Mancha, de cuyo nombre no quiero acordarme,
+no ha mucho tiempo que viv\'{\i}a un hidalgo de los de lanza en
+astillero, adarga antigua, roc\'{\i}n flaco y galgo corredor.
+}
+
+\vfill
+\noindent\hrulefill\\
+{\small\textit{Sources (Public Domain, Wikisource):}
+\texttt{la.wikisource.org} (Newton, \textit{Principia}; Cicero, \textit{In Catilinam I});
+\texttt{fr.wikisource.org} (Descartes, \textit{Discours de la m\'ethode});
+\texttt{it.wikisource.org} (Machiavelli, \textit{Il Principe});
+\texttt{es.wikisource.org} (Cervantes, \textit{Don Quijote}).}
+
+\end{document}

@@ -1,0 +1,108 @@
+% samples/sample-english-17c.tex
+% Cormorant Garamond specimen using the 17th-century English preset
+% (AutoLongS=english-17c: medial double long s, short s before f/b/k and after f).
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{autolongs}
+
+\setmainfont{CormorantGaramond}[
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  Numbers        = OldStyle,
+  Ligatures      = {Common,Historic},
+  AutoLongS      = english-17c,
+]
+
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\scshape Specimens of Seventeenth-Century English}\\[0.6em]
+  {\large Typeset in \textit{Cormorant Garamond} with \textsf{autolongs}
+   (\texttt{english-17c})}
+\end{center}
+\vspace{1.2em}
+
+\section*{\scshape I. Paradise Lost --- Book I}
+\noindent\textit{John Milton (1667), lines 1--26}
+\vspace{0.6em}
+
+\begin{verse}
+Of Man's first disobedience, and the fruit\\
+Of that forbidden tree whose mortal taste\\
+Brought death into the world, and all our woe,\\
+With loss of Eden, till one greater Man\\
+Restore us, and regain the blissful seat,\\
+Sing, Heavenly Muse, that on the secret top\\
+Of Oreb, or of Sinai, didst inspire\\
+That shepherd who first taught the chosen seed\\
+In the beginning how the heavens and earth\\
+Rose out of Chaos: or, if Sion hill\\
+Delight thee more, and Siloa's brook that flowed\\
+Fast by the oracle of God, I thence\\
+Invoke thy aid to my adventurous song,\\
+That with no middle flight intends to soar\\
+Above the Aonian mount, while it pursues\\
+Things unattempted yet in prose or rhyme.\\
+And chiefly thou, O Spirit, that dost prefer\\
+Before all temples the upright heart and pure,\\
+Instruct me, for thou know'st; thou from the first\\
+Wast present, and, with mighty wings outspread,\\
+Dove-like sat'st brooding on the vast abyss,\\
+And mad'st it pregnant: what in me is dark\\
+Illumine, what is low raise and support;\\
+That, to the height of this great argument,\\
+I may assert Eternal Providence,\\
+And justify the ways of God to men.
+\end{verse}
+
+\vspace{1.0em}
+\section*{\scshape II. Sonnets XVIII and CXVI}
+\noindent\textit{William Shakespeare (1609)}
+\vspace{0.6em}
+
+\begin{verse}
+Shall I compare thee to a summer's day?\\
+Thou art more lovely and more temperate:\\
+Rough winds do shake the darling buds of May,\\
+And summer's lease hath all too short a date:\\
+Sometime too hot the eye of heaven shines,\\
+And often is his gold complexion dimm'd;\\
+And every fair from fair sometime declines,\\
+By chance or nature's changing course untrimm'd;\\
+But thy eternal summer shall not fade,\\
+Nor lose possession of that fair thou ow'st;\\
+Nor shall death brag thou wander'st in his shade,\\
+When in eternal lines to time thou grow'st:\\
+So long as men can breathe, or eyes can see,\\
+So long lives this, and this gives life to thee.
+\end{verse}
+
+\begin{verse}
+Let me not to the marriage of true minds\\
+Admit impediments. Love is not love\\
+Which alters when it alteration finds,\\
+Or bends with the remover to remove:\\
+O no! it is an ever-fixed mark\\
+That looks on tempests and is never shaken;\\
+It is the star to every wand'ring bark,\\
+Whose worth's unknown, although his height be taken.\\
+Love's not Time's fool, though rosy lips and cheeks\\
+Within his bending sickle's compass come;\\
+Love alters not with his brief hours and weeks,\\
+But bears it out even to the edge of doom.\\
+If this be error and upon me proved,\\
+I never writ, nor no man ever loved.
+\end{verse}
+
+\vfill
+\noindent\hrulefill\\
+{\small\textit{Sources (Public Domain, English Wikisource):}
+John Milton, \textit{Paradise Lost} (1667);
+William Shakespeare, \textit{Sonnets} XVIII and CXVI (1609).}
+
+\end{document}

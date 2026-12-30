@@ -1,5 +1,25 @@
-%% autolongs.sty
-%% Automatic contextual long s (U+017F) via LuaTeX GSUB features.
+%%
+%% This is file `autolongs.sty',
+%% generated with the docstrip utility.
+%%
+%% The original source files were:
+%%
+%% autolongs.dtx  (with options: `package')
+%% 
+%% This is a generated file.
+%% 
+%% Copyright 2026 autolongs contributors
+%% 
+%% This file may be distributed and/or modified under the
+%% conditions of the LaTeX Project Public License, either
+%% version 1.3c of this license or (at your option) any later
+%% version.  The latest version of this license is in
+%% 
+%%    https://www.latex-project.org/lppl.txt
+%% 
+%% and version 1.3c or later is part of all distributions of
+%% LaTeX version 2009/09/24 or later.
+%% 
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesExplPackage{autolongs}{2026/12/31}{0.1.0}
   {Automatic contextual long s via LuaTeX GSUB features}
@@ -17,14 +37,8 @@
 \RequirePackage{fontspec}
 
 \lua_now:n { autolongs = require("autolongs") }
-
 \cs_new:Npn \__autolongs_esc:N #1
   { \tex_luaescapestring:D { \exp_not:V #1 } }
-
-%% --------------------------------------------------------------------
-%% Key definitions (l3keys)
-%% --------------------------------------------------------------------
-
 \tl_new:N \l__autolongs_preset_tl
 \tl_new:N \l__autolongs_medial_ss_tl
 \tl_new:N \l__autolongs_final_ss_tl
@@ -56,7 +70,6 @@
     \tl_clear:N \l__autolongs_protect_before_tl
     \tl_clear:N \l__autolongs_protect_after_tl
   }
-
 \cs_new_protected:Nn \__autolongs_set_preset:n
   {
     \tl_set:Ne \l__autolongs_tmpa_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#1} } }
@@ -82,7 +95,6 @@
         \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpa_tl
       }
   }
-
 \keys_define:nn { autolongs }
   {
     preset .code:n = { \__autolongs_set_preset:n {#1} },
@@ -132,7 +144,6 @@
         \__autolongs_set_preset:n { \l_keys_key_str }
       },
   }
-
 \cs_new:Nn \__autolongs_opts_to_lua:
   {
     {
@@ -163,16 +174,10 @@
     }
   }
 
-%% Process package options (sets initial default profile)
 \__autolongs_clear_opts:
 \ProcessKeyOptions[autolongs]
 \lua_now:e { autolongs.set_default(\__autolongs_opts_to_lua:) }
 \__autolongs_clear_opts:
-
-%% --------------------------------------------------------------------
-%% fontspec integration
-%% --------------------------------------------------------------------
-
 \cs_new_protected:Nn \__autolongs_fontspec_apply:n
   {
     \tl_set:Ne \l__autolongs_tmpa_tl { \tl_trim_spaces:n {#1} }
@@ -234,10 +239,7 @@
     AutoLongS .default:n = { On },
   }
 
-%% --------------------------------------------------------------------
-%% User commands
-%% --------------------------------------------------------------------
-
+\defaultfontfeatures + { SmallCapsFeatures = { AutoLongS = Off } }
 \NewDocumentCommand \autolongssetup { m }
   {
     \group_begin:
@@ -301,3 +303,5 @@
   }
 
 \endinput
+%%
+%% End of file `autolongs.sty'.

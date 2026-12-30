@@ -1,0 +1,82 @@
+% samples/sample-english-18c.tex
+% Cormorant Garamond specimen using the 18th-century English preset
+% (AutoLongS=english for Roman, AutoLongS=english-italic for Italic).
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{autolongs}
+
+\setmainfont{CormorantGaramond}[
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  Numbers        = OldStyle,
+  Ligatures      = {Common,Historic},
+  AutoLongS      = english,
+  ItalicFeatures = {AutoLongS=english-italic},
+]
+
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\scshape Specimens of Eighteenth-Century English}\\[0.6em]
+  {\large Typeset in \textit{Cormorant Garamond} with \textsf{autolongs}
+   (\texttt{english} / \texttt{english-italic})}
+\end{center}
+\vspace{1.2em}
+
+\section*{\scshape I. A Modest Proposal}
+\noindent\textit{Jonathan Swift (1729)}
+\vspace{0.6em}
+
+It is a melancholy object to those, who walk through this great town,
+or travel in the country, when they see the streets, the roads, and
+cabbin-doors crowded with beggars of the female sex, followed by three,
+four, or six children, all in rags, and importuning every passenger for
+an alms. These mothers instead of being able to work for their honest
+livelihood, are forced to employ all their time in stroling to beg
+sustenance for their helpless infants who, as they grow up, either turn
+thieves for want of work, or leave their dear native country, to fight
+for the Pretender in Spain, or sell themselves to the Barbadoes.
+
+I think it is agreed by all parties, that this prodigious number of
+children in the arms, or on the backs, or at the heels of their mothers,
+and frequently of their fathers, is in the present deplorable state of
+the kingdom, a very great additional grievance; and therefore whoever
+could find out a fair, cheap and easy method of making these children
+sound and useful members of the common-wealth, would deserve so well of
+the publick, as to have his statue set up for a preserver of the nation.
+
+\vspace{1.2em}
+\section*{\scshape II. An Essay on Criticism}
+\noindent\textit{Alexander Pope (1711) --- Part I, opening lines}
+\vspace{0.6em}
+
+\begin{verse}
+'Tis hard to say, if greater want of skill\\
+Appear in writing or in judging ill;\\
+But, of the two, less dang'rous is th' offence\\
+To tire our patience, than mislead our sense.\\
+Some few in that, but numbers err in this,\\
+Ten censure wrong for one who writes amiss;\\
+A fool might once himself alone expose,\\
+Now one in verse makes many more in prose.\\[0.5em]
+
+'Tis with our judgments as our watches, none\\
+Go just alike, yet each believes his own.\\
+In poets as true genius is but rare,\\
+True taste as seldom is the critic's share;\\
+Both must alike from Heav'n derive their light,\\
+These born to judge, as well as those to write.
+\end{verse}
+
+\vfill
+\noindent\hrulefill\\
+{\small\textit{Sources (Public Domain, English Wikisource):}
+Jonathan Swift, \textit{A Modest Proposal} (1729);
+Alexander Pope, \textit{An Essay on Criticism} (1711).}
+
+\end{document}

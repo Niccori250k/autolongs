@@ -1,0 +1,1584 @@
+% \iffalse meta-comment
+%
+% Copyright 2026 autolongs contributors
+%
+% This file may be distributed and/or modified under the
+% conditions of the LaTeX Project Public License, either
+% version 1.3c of this license or (at your option) any later
+% version.  The latest version of this license is in:
+%
+%    https://www.latex-project.org/lppl.txt
+%
+% and version 1.3c or later is part of all distributions of
+% LaTeX version 2009/09/24 or later.
+%
+% \fi
+%
+% \iffalse
+%<*driver>
+\documentclass[full]{l3doc}
+\usepackage{booktabs}
+\usepackage{autolongs}
+
+\newfontfamily\specEng{Latin Modern Roman}[
+  AutoLongS      = english,
+  ItalicFeatures = {AutoLongS=english-italic},
+  SmallCapsFont  = {lmromancaps10-regular.otf},
+]
+\newfontfamily\specEngLate{Latin Modern Roman}[
+  AutoLongS      = english-late,
+]
+\newfontfamily\specEngXVII{Latin Modern Roman}[
+  AutoLongS      = english-17c,
+]
+\newfontfamily\specCont{Latin Modern Roman}[
+  AutoLongS      = continental,
+]
+\newfontfamily\specFr{Latin Modern Roman}[
+  AutoLongS      = french,
+]
+\newfontfamily\specIt{Latin Modern Roman}[
+  AutoLongS      = italian,
+]
+\newfontfamily\specEs{Latin Modern Roman}[
+  AutoLongS      = spanish,
+]
+
+\begin{document}
+  \DocInput{autolongs.dtx}
+\end{document}
+%</driver>
+% \fi
+%
+% \GetFileInfo{autolongs.sty}
+%
+% \title{^^A
+%   The \pkg{autolongs} package\thanks{This file describes
+%   v0.1.0, dated 2026/12/31.}^^A
+% }
+% \author{autolongs contributors}
+% \date{2026/12/31}
+%
+% \maketitle
+%
+% \begin{abstract}
+%   \pkg{autolongs} converts lowercase \texttt{s} (\textsc{u+0073}) into
+%   historical long \textit{{\specEng\longs}} (\textsc{u+017f}) according
+%   to classical European printing conventions by dynamically injecting
+%   OpenType GSUB \texttt{chainsubstitution} lookups via Lua\TeX\ and
+%   \pkg{luaotfload}. Because conversion happens at the OpenType shaping
+%   stage (before ligatures), it integrates directly with \pkg{fontspec},
+%   preserves \textsc{Small Caps} and uppercase letters, respects
+%   hyphenation discretionaries, and lets historical ligatures such as
+%   {\specEng\longs t}, {\specEng\longs i}, {\specEng\longs l},
+%   {\specEng\longs h}, and {\specCont\longs\longs} form automatically
+%   whenever the chosen font provides them and \texttt{hlig} is enabled.
+% \end{abstract}
+%
+% \tableofcontents
+%
+% \section{Introduction and Quick Start}
+%
+% Most OpenType fonts that include the long \textit{s} glyph either omit
+% contextual substitution rules altogether or provide only a simple
+% unconditional \texttt{hist} mapping (\texttt{s} $\to$ \texttt{longs})
+% that fails to distinguish final \texttt{s}, \texttt{sf}, \texttt{fs},
+% \texttt{sb}, \texttt{sk}, and double-\texttt{s} patterns. Rather than
+% modifying the input text or traversing TeX's node list in a custom
+% callback, \pkg{autolongs} injects genuine GSUB contextual chaining
+% substitution lookups into the loaded font data via
+% \texttt{fonts.handlers.otf.enhancers.addfeature}.
+%
+% Load \pkg{autolongs} under Lua\LaTeX\ (it loads \pkg{fontspec}
+% automatically), then enable the \texttt{AutoLongS} key on any font:
+%
+% \begin{verbatim}
+% \usepackage{autolongs}
+% \setmainfont{Latin Modern Roman}[
+%   AutoLongS      = english,
+%   ItalicFeatures = {AutoLongS=english-italic},
+% ]
+% \end{verbatim}
+%
+% You can also pass a default preset as a package option:
+%
+% \begin{verbatim}
+% \usepackage[italian]{autolongs}
+% \setmainfont[AutoLongS]{Latin Modern Roman}
+% \end{verbatim}
+%
+% When upright and italic use different presets, \pkg{autolongs} keeps
+% each face's GSUB feature tag separate:
+% {\specEng possible, possess, less} (upright) vs.\
+% {\specEng\textit{possible, possess, less}} (italic).
+%
+% \section{Built-in Historical Presets}
+%
+% All presets operate exclusively on lowercase \texttt{s} followed by a
+% lowercase Latin letter (excluding punctuation, spaces, digits, uppercase
+% letters, and combining marks). Fonts lacking \textsc{u+017f} are skipped
+% cleanly without errors or \texttt{.notdef} glyphs.
+%
+% \begin{center}
+% \footnotesize
+% \setlength{\tabcolsep}{3pt}
+% \begin{tabular}{@{}lccccccccc@{}}
+% \toprule
+% Preset & \texttt{medial-ss} & \texttt{final-ss} & \texttt{bef-f} &
+% \texttt{aft-f} & \texttt{bef-b} & \texttt{bef-k} & \texttt{bef-h} &
+% \texttt{bef-acc} & \texttt{bef-hy} \\
+% \midrule
+% \texttt{english} (\texttt{english-18c}) & \texttt{l-s}   & \texttt{l-s} & short & short & short & short & long  & long  & short \\
+% \texttt{english-late}                   & \texttt{l-s}   & \texttt{l-s} & short & short & long  & long  & long  & long  & short \\
+% \texttt{english-17c}                    & \texttt{l-l}   & \texttt{l-s} & short & short & short & short & long  & long  & short \\
+% \texttt{english-italic}                 & \texttt{l-l}   & \texttt{l-s} & short & short & long  & long  & long  & long  & short \\
+% \texttt{continental} (\texttt{latin})   & \texttt{l-l}   & \texttt{l-s} & short & long  & long  & long  & long  & long  & short \\
+% \texttt{french}                         & \texttt{l-l}   & \texttt{l-s} & short & long  & short & short & short & long  & short \\
+% \texttt{italian}                        & \texttt{bef-i} & \texttt{l-s} & short & long  & short & long  & long  & short & short \\
+% \texttt{spanish}                        & \texttt{bef-i} & \texttt{l-s} & short & long  & short & long  & short & short & short \\
+% \texttt{minimal}                        & \texttt{l-l}   & \texttt{l-s} & short & long  & long  & long  & long  & long  & short \\
+% \bottomrule
+% \end{tabular}
+% \end{center}
+%
+% \section{User Interface}
+%
+% \begin{function}{\autolongssetup}
+%   \begin{syntax}
+%     \cs{autolongssetup}\Arg{keyvals}
+%   \end{syntax}
+%   Updates the global default profile used whenever a font requests
+%   \texttt{AutoLongS} (or \texttt{AutoLongS=On}) or when an inline
+%   key-value list omits individual keys.
+% \end{function}
+%
+% \begin{function}{\autolongsdefine}
+%   \begin{syntax}
+%     \cs{autolongsdefine}\Arg{name}\Arg{keyvals}
+%   \end{syntax}
+%   Registers a reusable named preset initialized from the current default
+%   profile and overridden with \meta{keyvals}.
+% \end{function}
+%
+% \begin{function}{\autolongson, \autolongsoff}
+%   \begin{syntax}
+%     \cs{autolongson}\oarg{opts}
+%     \cs{autolongsoff}
+%   \end{syntax}
+%   Switches long \textit{s} on (with the default profile or \meta{opts})
+%   or off on the current \pkg{fontspec} font via \cs{addfontfeatures}.
+% \end{function}
+%
+% \begin{function}{\autolongs, \textshorts}
+%   \begin{syntax}
+%     \cs{autolongs}\oarg{opts}\Arg{text}
+%     \cs{textshorts}\Arg{text}
+%   \end{syntax}
+%   Scoped inline wrappers around \cs{autolongson} and \cs{autolongsoff}.
+%   The wrapper is named \cs{autolongs} rather than \cs{textlongs} to
+%   avoid colliding with \pkg{hyperref}'s \file{puenc.def}, which
+%   defines \cs{textlongs} as a zero-argument symbol for \textsc{u+017f}.
+% \end{function}
+%
+% \begin{function}{\shorts, \longs}
+%   \begin{syntax}
+%     \cs{shorts}
+%     \cs{longs}
+%   \end{syntax}
+%   \cs{shorts} emits a single round \texttt{s} followed by a zero-width
+%   kern so contextual rules cannot turn it into long \textit{s} (e.g.\
+%   {\specEng mi\shorts shapen}). \cs{longs} emits an explicit
+%   \textsc{u+017f} character ({\specEng \longs}).
+% \end{function}
+%
+% \subsection{Option Keys}
+%
+% \begin{itemize}
+%   \item \texttt{preset} (alias \texttt{style}): selects a named preset
+%     as the starting point and clears previous inline overrides.
+%   \item \texttt{medial-ss}: \texttt{long-short} \textbar{} \texttt{long-long} \textbar{}
+%     \texttt{before-i-short}.
+%   \item \texttt{final-ss}: \texttt{long-short} \textbar{} \texttt{short-short}.
+%   \item \texttt{before-f}, \texttt{after-f}, \texttt{before-b},
+%     \texttt{before-k}, \texttt{before-h}, \texttt{before-accented},
+%     \texttt{before-hyphen}: \texttt{short} \textbar{} \texttt{long}.
+%   \item \texttt{protect-before}, \texttt{protect-after}: additional
+%     UTF-8 characters before or after which \texttt{s} remains short.
+% \end{itemize}
+%
+% \section{Specimens}
+%
+% The examples below illustrate the output of each built-in preset.
+%
+% \begin{quote}
+%   \textbf{english (default, 18th c.):}\\
+%   {\specEng The satisfaction of his own house is possible; a blissful,
+%   successful, and harmless life complains of no misfortune, though the
+%   husband may ask for a crossbow or passkey across the cross-roads.
+%   Bless'd and clos'd, Mrs.\ and Esq.\ saw Sisters and ASSESS.
+%   \textsc{Small Caps: possible satisfaction.}}
+% \end{quote}
+%
+% \begin{quote}
+%   \textbf{english-late:}\\
+%   {\specEngLate The husband may ask for his skin, crossbow, or passkey;
+%   yet satisfaction remains possible and offset stays short.}
+% \end{quote}
+%
+% \begin{quote}
+%   \textbf{english-17c:}\\
+%   {\specEngXVII It is possible to possess less distress when passing by
+%   the offset.}
+% \end{quote}
+%
+% \begin{quote}
+%   \textbf{continental / latin:}\\
+%   {\specCont Necesse est ut possumus satisfactio et offset in litteris
+%   Latinis.}
+% \end{quote}
+%
+% \begin{quote}
+%   \textbf{french:}\\
+%   {\specFr Il est aussi possible que s'il satisfait ses sujets, la
+%   deshoneste maison reste tranquille.}
+% \end{quote}
+%
+% \begin{quote}
+%   \textbf{italian:}\\
+%   {\specIt Illustrissimo signore, essere cos\`{\i} spesso nella passione
+%   pass\`{o} lo sbaglio; s'informassero per soddisfare.}
+% \end{quote}
+%
+% \begin{quote}
+%   \textbf{spanish:}\\
+%   {\specEs Con satisfaccion el presbytero deshonesto passa la passion
+%   as\'{\i}.}
+% \end{quote}
+%
+% \section{Technical Notes}
+%
+% \begin{itemize}
+%   \item \textbf{GSUB insertion order:} Each profile is injected lazily
+%     into the font's GSUB table right before the earliest ligature
+%     feature (\texttt{liga}, \texttt{clig}, \texttt{hlig}, \texttt{dlig},
+%     \texttt{rlig}, \texttt{calt}), or after \texttt{ccmp}/\texttt{locl}/%
+%     \texttt{smcp}/\texttt{upper}/\texttt{lower} when no ligature table
+%     exists.
+%   \item \textbf{Small Caps and Uppercase protection:} If \texttt{smcp},
+%     \texttt{c2sc}, \texttt{pcap}, \texttt{unic}, or \texttt{upper} is
+%     active on a font instance, \pkg{autolongs} automatically suppresses
+%     substitution. In addition, the package appends
+%     \texttt{SmallCapsFeatures=\{AutoLongS=Off\}} to
+%     \cs{defaultfontfeatures} so that separate \texttt{SmallCapsFont}
+%     files (which do not set \texttt{+smcp}) are also protected.
+%   \item \textbf{Renderer requirement:} \pkg{autolongs} requires
+%     \texttt{mode=node} (the \pkg{fontspec} default under Lua\LaTeX).
+%     In \texttt{mode=base}, a warning is emitted and substitution is
+%     skipped.
+%   \item \textbf{German compound boundaries:} Because OpenType GSUB has
+%     no morphological analysis, automatic Fugenelement detection (e.g.\
+%     \textit{Wachstube} vs.\ \textit{Wach{\specEng\longs}tube}) is
+%     intentionally not attempted; use \cs{shorts} where a morpheme
+%     boundary requires a round \texttt{s}.
+% \end{itemize}
+%
+% \begin{implementation}
+%
+% \section{Implementation of \texorpdfstring{\file{autolongs.sty}}{autolongs.sty}}
+%
+% The \LaTeX3 package file \file{autolongs.sty} provides engine
+% verification, option parsing via \pkg{l3keys}, \pkg{fontspec}
+% integration through the \texttt{AutoLongS} key, and the user-facing
+% macros. All internal state is kept in explicitly prefixed
+% \verb|__autolongs| variables and functions so that the single
+% \file{.dtx} source can cleanly emit both \TeX{} and Lua files.
+%
+% \subsection{Header, Engine Check, and Lua Bridge}
+%
+%    \begin{macrocode}
+%<*package>
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesExplPackage{autolongs}{2026/12/31}{0.1.0}
+  {Automatic contextual long s via LuaTeX GSUB features}
+
+\msg_new:nnn { autolongs } { luatex-required }
+  { The~autolongs~package~requires~LuaLaTeX. }
+\msg_new:nnn { autolongs } { unknown-preset }
+  { Unknown~autolongs~preset~'#1'. }
+
+\sys_if_engine_luatex:F
+  {
+    \msg_fatal:nn { autolongs } { luatex-required }
+  }
+
+\RequirePackage{fontspec}
+
+\lua_now:n { autolongs = require("autolongs") }
+%    \end{macrocode}
+%
+% \begin{macro}{\__autolongs_esc:N}
+% Safely escapes the current contents of a token list variable for
+% embedding inside a Lua double-quoted string literal using the
+% \cs{luaescapestring} primitive without double-expanding active tokens.
+%    \begin{macrocode}
+\cs_new:Npn \__autolongs_esc:N #1
+  { \tex_luaescapestring:D { \exp_not:V #1 } }
+%    \end{macrocode}
+% \end{macro}
+%
+% \subsection{Option State and \texorpdfstring{\pkg{l3keys}}{l3keys} Definitions}
+%
+% Each rule key corresponds directly to a field in the Lua profile
+% schema. Empty token lists represent ``inherit from current default''.
+%    \begin{macrocode}
+\tl_new:N \l__autolongs_preset_tl
+\tl_new:N \l__autolongs_medial_ss_tl
+\tl_new:N \l__autolongs_final_ss_tl
+\tl_new:N \l__autolongs_before_f_tl
+\tl_new:N \l__autolongs_after_f_tl
+\tl_new:N \l__autolongs_before_b_tl
+\tl_new:N \l__autolongs_before_k_tl
+\tl_new:N \l__autolongs_before_h_tl
+\tl_new:N \l__autolongs_before_accented_tl
+\tl_new:N \l__autolongs_before_hyphen_tl
+\tl_new:N \l__autolongs_protect_before_tl
+\tl_new:N \l__autolongs_protect_after_tl
+\tl_new:N \l__autolongs_id_tl
+\tl_new:N \l__autolongs_tmpa_tl
+\tl_new:N \l__autolongs_tmpb_tl
+
+\cs_new_protected:Nn \__autolongs_clear_opts:
+  {
+    \tl_clear:N \l__autolongs_preset_tl
+    \tl_clear:N \l__autolongs_medial_ss_tl
+    \tl_clear:N \l__autolongs_final_ss_tl
+    \tl_clear:N \l__autolongs_before_f_tl
+    \tl_clear:N \l__autolongs_after_f_tl
+    \tl_clear:N \l__autolongs_before_b_tl
+    \tl_clear:N \l__autolongs_before_k_tl
+    \tl_clear:N \l__autolongs_before_h_tl
+    \tl_clear:N \l__autolongs_before_accented_tl
+    \tl_clear:N \l__autolongs_before_hyphen_tl
+    \tl_clear:N \l__autolongs_protect_before_tl
+    \tl_clear:N \l__autolongs_protect_after_tl
+  }
+%    \end{macrocode}
+%
+% \begin{macro}{\__autolongs_set_preset:n}
+% Validates a preset name against Lua's registry before storing it.
+% Selecting an explicit preset clears any previously set inline
+% overrides so that key order behaves predictably (e.g.\
+% \texttt{before-b=long, preset=english} resets \texttt{before-b}).
+%    \begin{macrocode}
+\cs_new_protected:Nn \__autolongs_set_preset:n
+  {
+    \tl_set:Ne \l__autolongs_tmpa_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#1} } }
+    \str_if_eq:eeTF
+      { \lua_now:e { tex.sprint(tostring(autolongs.has_preset("\__autolongs_esc:N \l__autolongs_tmpa_tl"))) } }
+      { true }
+      {
+        \tl_set_eq:NN \l__autolongs_preset_tl \l__autolongs_tmpa_tl
+        % Clear overrides so explicit preset resets previous inline overrides
+        \tl_clear:N \l__autolongs_medial_ss_tl
+        \tl_clear:N \l__autolongs_final_ss_tl
+        \tl_clear:N \l__autolongs_before_f_tl
+        \tl_clear:N \l__autolongs_after_f_tl
+        \tl_clear:N \l__autolongs_before_b_tl
+        \tl_clear:N \l__autolongs_before_k_tl
+        \tl_clear:N \l__autolongs_before_h_tl
+        \tl_clear:N \l__autolongs_before_accented_tl
+        \tl_clear:N \l__autolongs_before_hyphen_tl
+        \tl_clear:N \l__autolongs_protect_before_tl
+        \tl_clear:N \l__autolongs_protect_after_tl
+      }
+      {
+        \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpa_tl
+      }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
+% The \texttt{autolongs} key module is shared by package options,
+% \cs{autolongssetup}, \cs{autolongsdefine}, and inline
+% \texttt{AutoLongS=\{\ldots\}} specifications. Bare unknown keys fall
+% through to \cs{__autolongs_set_preset:n} so users can write
+% \verb|\usepackage[italian]{autolongs}|.
+%    \begin{macrocode}
+\keys_define:nn { autolongs }
+  {
+    preset .code:n = { \__autolongs_set_preset:n {#1} },
+    style  .meta:n = { preset = {#1} },
+
+    medial-ss .choices:nn =
+      { long-short, long-long, before-i-short }
+      { \tl_set:Ne \l__autolongs_medial_ss_tl { \l_keys_choice_tl } },
+
+    final-ss .choices:nn =
+      { long-short, short-short }
+      { \tl_set:Ne \l__autolongs_final_ss_tl { \l_keys_choice_tl } },
+
+    before-f .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_f_tl { \l_keys_choice_tl } },
+
+    after-f .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_after_f_tl { \l_keys_choice_tl } },
+
+    before-b .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_b_tl { \l_keys_choice_tl } },
+
+    before-k .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_k_tl { \l_keys_choice_tl } },
+
+    before-h .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_h_tl { \l_keys_choice_tl } },
+
+    before-accented .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_accented_tl { \l_keys_choice_tl } },
+
+    before-hyphen .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_hyphen_tl { \l_keys_choice_tl } },
+
+    protect-before .tl_set:N = \l__autolongs_protect_before_tl,
+    protect-after  .tl_set:N = \l__autolongs_protect_after_tl,
+
+    unknown .code:n =
+      {
+        \__autolongs_set_preset:n { \l_keys_key_str }
+      },
+  }
+%    \end{macrocode}
+%
+% \begin{macro}{\__autolongs_opts_to_lua:}
+% Serializes every non-empty option variable into a Lua table literal.
+%    \begin{macrocode}
+\cs_new:Nn \__autolongs_opts_to_lua:
+  {
+    {
+      \tl_if_empty:NF \l__autolongs_preset_tl
+        { preset = "\__autolongs_esc:N \l__autolongs_preset_tl", }
+      \tl_if_empty:NF \l__autolongs_medial_ss_tl
+        { medial_ss = "\__autolongs_esc:N \l__autolongs_medial_ss_tl", }
+      \tl_if_empty:NF \l__autolongs_final_ss_tl
+        { final_ss = "\__autolongs_esc:N \l__autolongs_final_ss_tl", }
+      \tl_if_empty:NF \l__autolongs_before_f_tl
+        { before_f = "\__autolongs_esc:N \l__autolongs_before_f_tl", }
+      \tl_if_empty:NF \l__autolongs_after_f_tl
+        { after_f = "\__autolongs_esc:N \l__autolongs_after_f_tl", }
+      \tl_if_empty:NF \l__autolongs_before_b_tl
+        { before_b = "\__autolongs_esc:N \l__autolongs_before_b_tl", }
+      \tl_if_empty:NF \l__autolongs_before_k_tl
+        { before_k = "\__autolongs_esc:N \l__autolongs_before_k_tl", }
+      \tl_if_empty:NF \l__autolongs_before_h_tl
+        { before_h = "\__autolongs_esc:N \l__autolongs_before_h_tl", }
+      \tl_if_empty:NF \l__autolongs_before_accented_tl
+        { before_accented = "\__autolongs_esc:N \l__autolongs_before_accented_tl", }
+      \tl_if_empty:NF \l__autolongs_before_hyphen_tl
+        { before_hyphen = "\__autolongs_esc:N \l__autolongs_before_hyphen_tl", }
+      \tl_if_empty:NF \l__autolongs_protect_before_tl
+        { protect_before = "\__autolongs_esc:N \l__autolongs_protect_before_tl", }
+      \tl_if_empty:NF \l__autolongs_protect_after_tl
+        { protect_after = "\__autolongs_esc:N \l__autolongs_protect_after_tl", }
+    }
+  }
+
+\__autolongs_clear_opts:
+\ProcessKeyOptions[autolongs]
+\lua_now:e { autolongs.set_default(\__autolongs_opts_to_lua:) }
+\__autolongs_clear_opts:
+%    \end{macrocode}
+% \end{macro}
+%
+% \subsection{\texorpdfstring{\pkg{fontspec}}{fontspec} Integration}
+%
+% \begin{macro}{\__autolongs_fontspec_apply:n}
+% Resolves the argument of \texttt{AutoLongS} into a concrete profile
+% identifier (\texttt{autolongs=p1}, \texttt{p2}, \ldots) rather than
+% a bare boolean \texttt{+autolongs}. Using concrete IDs prevents
+% \pkg{luaotfload}'s font cache from conflating two fonts defined with
+% different \cs{autolongssetup} defaults.
+%    \begin{macrocode}
+\cs_new_protected:Nn \__autolongs_fontspec_apply:n
+  {
+    \tl_set:Ne \l__autolongs_tmpa_tl { \tl_trim_spaces:n {#1} }
+    \tl_set:Ne \l__autolongs_tmpb_tl { \exp_args:Ne \str_lowercase:n { \l__autolongs_tmpa_tl } }
+    \str_case:VnF \l__autolongs_tmpb_tl
+      {
+        { off }     { \keys_set:nn { fontspec-opentype } { RawFeature = {-autolongs} } }
+        { false }   { \keys_set:nn { fontspec-opentype } { RawFeature = {-autolongs} } }
+        { none }    { \keys_set:nn { fontspec-opentype } { RawFeature = {-autolongs} } }
+        { }         {
+                      \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
+                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                    }
+        { on }      {
+                      \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
+                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                    }
+        { true }    {
+                      \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
+                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                    }
+        { default } {
+                      \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
+                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                    }
+      }
+      {
+        \tl_if_in:NnTF \l__autolongs_tmpa_tl { = }
+          {
+            \group_begin:
+              \__autolongs_clear_opts:
+              \keys_set:nn { autolongs } {#1}
+              \tl_set:Ne \l__autolongs_id_tl
+                { \lua_now:e { tex.sprint(autolongs.resolve_profile(\__autolongs_opts_to_lua:)) } }
+              \exp_args:NNNV
+            \group_end:
+            \tl_set:Nn \l__autolongs_id_tl \l__autolongs_id_tl
+            \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+          }
+          {
+            \str_if_eq:eeTF
+              { \lua_now:e { tex.sprint(tostring(autolongs.has_preset("\__autolongs_esc:N \l__autolongs_tmpb_tl"))) } }
+              { true }
+              {
+                \tl_set:Ne \l__autolongs_id_tl
+                  { \lua_now:e { tex.sprint(autolongs.get_preset_id("\__autolongs_esc:N \l__autolongs_tmpb_tl")) } }
+                \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+              }
+              {
+                \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpa_tl
+              }
+          }
+      }
+  }
+
+\keys_define:nn { fontspec }
+  {
+    AutoLongS .code:n = { \__autolongs_fontspec_apply:n {#1} },
+    AutoLongS .default:n = { On },
+  }
+
+\defaultfontfeatures + { SmallCapsFeatures = { AutoLongS = Off } }
+%    \end{macrocode}
+% \end{macro}
+%
+% \subsection{User Commands}
+%
+%    \begin{macrocode}
+\NewDocumentCommand \autolongssetup { m }
+  {
+    \group_begin:
+      \__autolongs_clear_opts:
+      \keys_set:nn { autolongs } {#1}
+      \lua_now:e { autolongs.set_default(\__autolongs_opts_to_lua:) }
+    \group_end:
+  }
+
+\NewDocumentCommand \autolongsdefine { m m }
+  {
+    \group_begin:
+      \__autolongs_clear_opts:
+      \keys_set:nn { autolongs } {#2}
+      \tl_set:Ne \l__autolongs_tmpa_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#1} } }
+      \lua_now:e
+        {
+          autolongs.define_preset("\__autolongs_esc:N \l__autolongs_tmpa_tl", \__autolongs_opts_to_lua:)
+        }
+    \group_end:
+  }
+
+\NewDocumentCommand \autolongson { o }
+  {
+    \IfNoValueTF {#1}
+      { \addfontfeatures { AutoLongS = On } }
+      { \addfontfeatures { AutoLongS = {#1} } }
+  }
+
+\NewDocumentCommand \autolongsoff { }
+  {
+    \addfontfeatures { AutoLongS = Off }
+  }
+
+\NewDocumentCommand \autolongs { o +m }
+  {
+    \group_begin:
+      \IfNoValueTF {#1}
+        { \autolongson }
+        { \autolongson [#1] }
+      #2
+    \group_end:
+  }
+
+\NewDocumentCommand \textshorts { +m }
+  {
+    \group_begin:
+      \autolongsoff
+      #1
+    \group_end:
+  }
+
+\NewDocumentCommand \shorts { }
+  {
+    \mode_if_math:TF { s } { s \tex_kern:D \c_zero_dim }
+  }
+
+\NewDocumentCommand \longs { }
+  {
+    \char"017F\relax
+  }
+
+%</package>
+%    \end{macrocode}
+%
+% \section{Implementation of \texorpdfstring{\file{autolongs.lua}}{autolongs.lua}}
+%
+% The Lua module implements Unicode Latin lowercase classification, the
+% historical preset registry, deduplicated GSUB \texttt{chainsubstitution}
+% specification building, and the \pkg{luaotfload} feature dispatcher.
+%
+% \subsection{Module Header and Logging}
+%
+%    \begin{macrocode}
+%<*lua>
+-- autolongs.lua
+-- Automatic contextual long s (U+017F) via LuaTeX / luaotfload GSUB injection.
+-- Part of the autolongs LaTeX package.
+
+local M = {}
+
+local utf8_codes = utf8.codes
+local type = type
+local next = next
+local tostring = tostring
+local lower = string.lower
+local concat = table.concat
+local sort = table.sort
+
+------------------------------------------------------------------------
+-- Logging helpers
+------------------------------------------------------------------------
+
+local function warn(msg)
+    if luatexbase and luatexbase.module_warning then
+        luatexbase.module_warning("autolongs", msg)
+    elseif texio and texio.write_nl then
+        texio.write_nl("term and log", "Package autolongs Warning: " .. msg)
+    end
+end
+%    \end{macrocode}
+%
+% \subsection{Unicode Character Classification}
+%
+% \pkg{autolongs} decides whether a lowercase \texttt{s} is medial by
+% checking whether the following glyph belongs to \texttt{ALL\_LOWER}
+% (Latin lowercase letters in Basic Latin, Latin-1 Supplement, Latin
+% Extended-A/B/C/D, and Latin Extended Additional). Uppercase letters,
+% punctuation, digits, spaces, and presentation ligatures are excluded.
+% At load time, \file{luaotfload-unicode} and \file{lua-uni-normalize}
+% are queried via \texttt{pcall} to capture every lowercase Latin letter
+% and every NFD-decomposable accented vowel, backed by static baseline
+% tables.
+%    \begin{macrocode}
+------------------------------------------------------------------------
+-- Unicode Latin lowercase & accented vowel classification
+------------------------------------------------------------------------
+
+local LATIN_RANGES = {
+    { 0x0061, 0x007A }, -- Basic Latin lowercase a-z
+    { 0x00DF, 0x00F6 }, -- Latin-1 Supplement lowercase
+    { 0x00F8, 0x00FF },
+    { 0x0100, 0x024F }, -- Latin Extended-A & Extended-B
+    { 0x1E00, 0x1EFF }, -- Latin Extended Additional
+    { 0x2C60, 0x2C7F }, -- Latin Extended-C
+    { 0xA720, 0xA7FF }, -- Latin Extended-D
+}
+
+local EXTRA_LOWER = {
+    0x00DF, -- sharp s (U+00DF)
+    0x0131, -- dotless i (U+0131)
+    0x0133, -- ij (U+0133)
+    0x0138, -- kra (U+0138)
+    0x0149, -- n preceded by apostrophe (U+0149)
+    0x0153, -- oe (U+0153)
+    0x017F, -- long s (U+017F)
+    0x0237, -- dotless j (U+0237)
+}
+
+local VOWEL_BASES = {
+    [0x0061] = true, -- a
+    [0x0065] = true, -- e
+    [0x0069] = true, -- i
+    [0x006F] = true, -- o
+    [0x0075] = true, -- u
+    [0x0079] = true, -- y
+}
+
+local STATIC_ACCENTED_LOWER_VOWELS = {
+    -- Latin-1 Supplement (a/e/i/o/u/y with diacritics)
+    0x00E0, 0x00E1, 0x00E2, 0x00E3, 0x00E4, 0x00E5,
+    0x00E8, 0x00E9, 0x00EA, 0x00EB,
+    0x00EC, 0x00ED, 0x00EE, 0x00EF,
+    0x00F2, 0x00F3, 0x00F4, 0x00F5, 0x00F6,
+    0x00F9, 0x00FA, 0x00FB, 0x00FC,
+    0x00FD, 0x00FF,
+    -- Latin Extended-A
+    0x0101, 0x0103, 0x0105,
+    0x0113, 0x0115, 0x0117, 0x0119, 0x011B,
+    0x0129, 0x012B, 0x012D, 0x012F,
+    0x014D, 0x014F, 0x0151,
+    0x0169, 0x016B, 0x016D, 0x016F, 0x0171, 0x0173,
+    0x0177,
+    -- Latin Extended-B accented and caron vowels
+    0x01CE, 0x01D0, 0x01D2, 0x01D4,
+    0x01D6, 0x01D8, 0x01DA, 0x01DC,
+    0x01DF, 0x01E1, 0x01EB, 0x01ED,
+    0x01FB, 0x01FD, 0x01FF,
+    0x0201, 0x0203, 0x0205, 0x0207, 0x0209, 0x020B,
+    0x020D, 0x020F, 0x0215, 0x0217,
+    0x0227, 0x0229, 0x022B, 0x022D, 0x022F, 0x0231, 0x0233,
+}
+
+local I_CLASS = {
+    0x0069, -- i
+    0x00EC, -- i grave
+    0x00ED, -- i acute
+    0x00EE, -- i circumflex
+    0x00EF, -- i diaeresis
+    0x0129, -- i tilde
+    0x012B, -- i macron
+    0x012D, -- i breve
+    0x012F, -- i ogonek
+    0x0131, -- dotless i
+    0x01D0, -- i caron
+    0x1EC9, -- i hook above
+    0x1ECB, -- i dot below
+}
+
+local F_GLYPHS = {
+    0x0066, -- f
+    0xFB00, -- ff ligature (U+FB00)
+    0xFB01, -- fi ligature (U+FB01)
+    0xFB02, -- fl ligature (U+FB02)
+    0xFB03, -- ffi ligature (U+FB03)
+    0xFB04, -- ffl ligature (U+FB04)
+}
+
+local function build_char_classes()
+    local all_lower_set = {}
+    local accented_vowel_set = {}
+
+    -- Always populate Basic Latin a-z and Latin-1 Supplement lowercase
+    for cp = 0x0061, 0x007A do all_lower_set[cp] = true end
+    for cp = 0x00DF, 0x00F6 do all_lower_set[cp] = true end
+    for cp = 0x00F8, 0x00FF do all_lower_set[cp] = true end
+    for i = 1, #EXTRA_LOWER do all_lower_set[EXTRA_LOWER[i]] = true end
+
+    -- Supplement with luaotfload-unicode if available
+    local ok_uni, uni = pcall(require, "luaotfload-unicode")
+    if ok_uni and type(uni) == "table" and uni.casemapping then
+        local cased = uni.casemapping.cased
+        local lowercase = uni.casemapping.lowercase
+        if cased and lowercase then
+            for r = 1, #LATIN_RANGES do
+                local lo, hi = LATIN_RANGES[r][1], LATIN_RANGES[r][2]
+                for cp = lo, hi do
+                    if cased[cp] and not lowercase[cp] then
+                        all_lower_set[cp] = true
+                    end
+                end
+            end
+        end
+    else
+        -- Fallback: Latin Extended-A odd codepoints are generally lowercase
+        for cp = 0x0101, 0x0177, 2 do
+            if cp ~= 0x0138 and cp ~= 0x0149 then
+                all_lower_set[cp] = true
+            end
+        end
+        for cp = 0x017A, 0x017E, 2 do
+            all_lower_set[cp] = true
+        end
+    end
+
+    -- Static accented vowel baseline
+    for i = 1, #STATIC_ACCENTED_LOWER_VOWELS do
+        accented_vowel_set[STATIC_ACCENTED_LOWER_VOWELS[i]] = true
+    end
+
+    -- Augment accented vowels using NFD decomposition if available
+    local ok_norm, norm = pcall(require, "lua-uni-normalize")
+    if ok_norm and type(norm) == "table" and type(norm.NFD) == "function" then
+        local nfd = norm.NFD
+        for cp in next, all_lower_set do
+            if cp >= 0x00C0 then
+                local ok_d, dec = pcall(nfd, utf8.char(cp))
+                if ok_d and dec and #dec > 0 then
+                    local len = utf8.len(dec)
+                    if len and len > 1 then
+                        local first = utf8.codepoint(dec, 1)
+                        if VOWEL_BASES[first] then
+                            accented_vowel_set[cp] = true
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local all_lower = {}
+    for cp in next, all_lower_set do
+        all_lower[#all_lower + 1] = cp
+    end
+    sort(all_lower)
+
+    return all_lower, all_lower_set, accented_vowel_set
+end
+
+local ALL_LOWER, ALL_LOWER_SET, ACCENTED_LOWER_VOWELS = build_char_classes()
+%    \end{macrocode}
+%
+% \subsection{Presets, Normalization, and Canonical Keys}
+%
+% Every profile normalizes to eleven fields and produces a deterministic
+% \texttt{canonical\_key} string so identical option combinations share
+% one profile ID and one GSUB specification object.
+%    \begin{macrocode}
+------------------------------------------------------------------------
+-- Presets & configuration schema
+------------------------------------------------------------------------
+
+local VALID_ENUMS = {
+    medial_ss       = { ["long-short"] = true, ["long-long"] = true, ["before-i-short"] = true },
+    final_ss        = { ["long-short"] = true, ["short-short"] = true },
+    before_f        = { ["short"] = true, ["long"] = true },
+    after_f         = { ["short"] = true, ["long"] = true },
+    before_b        = { ["short"] = true, ["long"] = true },
+    before_k        = { ["short"] = true, ["long"] = true },
+    before_h        = { ["short"] = true, ["long"] = true },
+    before_accented = { ["short"] = true, ["long"] = true },
+    before_hyphen   = { ["short"] = true, ["long"] = true },
+}
+
+local BUILTIN_PRESETS = {
+    english = {
+        medial_ss       = "long-short",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "short",
+        before_b        = "short",
+        before_k        = "short",
+        before_h        = "long",
+        before_accented = "long",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+    ["english-late"] = {
+        medial_ss       = "long-short",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "short",
+        before_b        = "long",
+        before_k        = "long",
+        before_h        = "long",
+        before_accented = "long",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+    ["english-17c"] = {
+        medial_ss       = "long-long",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "short",
+        before_b        = "short",
+        before_k        = "short",
+        before_h        = "long",
+        before_accented = "long",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+    ["english-italic"] = {
+        medial_ss       = "long-long",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "short",
+        before_b        = "long",
+        before_k        = "long",
+        before_h        = "long",
+        before_accented = "long",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+    continental = {
+        medial_ss       = "long-long",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "long",
+        before_b        = "long",
+        before_k        = "long",
+        before_h        = "long",
+        before_accented = "long",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+    french = {
+        medial_ss       = "long-long",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "long",
+        before_b        = "short",
+        before_k        = "short",
+        before_h        = "short",
+        before_accented = "long",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+    italian = {
+        medial_ss       = "before-i-short",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "long",
+        before_b        = "short",
+        before_k        = "long",
+        before_h        = "long",
+        before_accented = "short",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+    spanish = {
+        medial_ss       = "before-i-short",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "long",
+        before_b        = "short",
+        before_k        = "long",
+        before_h        = "short",
+        before_accented = "short",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+    minimal = {
+        medial_ss       = "long-long",
+        final_ss        = "long-short",
+        before_f        = "short",
+        after_f         = "long",
+        before_b        = "long",
+        before_k        = "long",
+        before_h        = "long",
+        before_accented = "long",
+        before_hyphen   = "short",
+        protect_before  = "",
+        protect_after   = "",
+    },
+}
+
+local PRESET_ALIASES = {
+    ["english-18c"] = "english",
+    ["latin"]       = "continental",
+}
+
+local function copy_cfg(src)
+    return {
+        medial_ss       = src.medial_ss,
+        final_ss        = src.final_ss,
+        before_f        = src.before_f,
+        after_f         = src.after_f,
+        before_b        = src.before_b,
+        before_k        = src.before_k,
+        before_h        = src.before_h,
+        before_accented = src.before_accented,
+        before_hyphen   = src.before_hyphen,
+        protect_before  = src.protect_before or "",
+        protect_after   = src.protect_after or "",
+    }
+end
+
+-- Extract sorted unique UTF-8 codepoints from a string, ignoring spaces/commas.
+local function parse_char_list(str)
+    if not str or str == "" then return {} end
+    local seen = {}
+    local out = {}
+    for _, cp in utf8_codes(str) do
+        -- Ignore ASCII space, tab, newline, comma
+        if cp ~= 0x20 and cp ~= 0x09 and cp ~= 0x0A and cp ~= 0x0D and cp ~= 0x2C then
+            if not seen[cp] then
+                seen[cp] = true
+                out[#out + 1] = cp
+            end
+        end
+    end
+    sort(out)
+    return out
+end
+
+local function normalize_char_list_str(str)
+    local cps = parse_char_list(str)
+    if #cps == 0 then return "" end
+    local buf = {}
+    for i = 1, #cps do
+        buf[i] = string.format("%X", cps[i])
+    end
+    return concat(buf, ",")
+end
+
+local function canonical_key(cfg)
+    return concat({
+        cfg.medial_ss,
+        cfg.final_ss,
+        cfg.before_f,
+        cfg.after_f,
+        cfg.before_b,
+        cfg.before_k,
+        cfg.before_h,
+        cfg.before_accented,
+        cfg.before_hyphen,
+        normalize_char_list_str(cfg.protect_before),
+        normalize_char_list_str(cfg.protect_after),
+    }, "|")
+end
+%    \end{macrocode}
+%
+% \subsection{Dynamic GSUB Positioning and Lookup Builder}
+%
+% Two subtle properties of \pkg{luaotfload}'s \file{fontloader-font-otc.lua}
+% govern the design of \texttt{make\_initializer} and \texttt{build\_spec}:
+% \begin{enumerate}
+%   \item Using \texttt{prepend = true} on a multi-step \texttt{dataset}
+%     inserts each step at index \texttt{first}, reversing their order so
+%     Stage~2 would run before Stage~1. Instead, \texttt{make\_initializer}
+%     computes \texttt{specification.position} dynamically before the
+%     earliest ligature lookup (or after \texttt{ccmp}/\texttt{locl}/%
+%     \texttt{smcp}/\texttt{upper}/\texttt{lower} and prior stages of the
+%     same \texttt{tag}), and returns \texttt{true} so it is re-evaluated
+%     for every font.
+%   \item Using \texttt{lookups = \{ false \}} for a contextual ignore
+%     rule causes \texttt{hassteps()} to return \texttt{false} and silently
+%     drop the rule. Stage~1 therefore uses an explicit identity sublookup
+%     (\texttt{[0x0073] = 0x0073}).
+% \end{enumerate}
+%    \begin{macrocode}
+------------------------------------------------------------------------
+-- Profile registry & GSUB feature builder
+------------------------------------------------------------------------
+
+local presets = {}         -- name (lowercase) -> cfg
+local preset_ids = {}      -- name (lowercase) -> profile.id
+local profiles_by_key = {} -- canonical_key -> profile
+local profiles_by_id = {}  -- profile.id -> profile
+local next_profile_num = 0
+local default_profile = nil
+
+local LIGATURE_FEATURES = {
+    liga = true,
+    clig = true,
+    hlig = true,
+    dlig = true,
+    rlig = true,
+    calt = true,
+}
+
+local PRE_FEATURES = {
+    ccmp  = true,
+    locl  = true,
+    smcp  = true,
+    c2sc  = true,
+    pcap  = true,
+    c2pc  = true,
+    unic  = true,
+    case  = true,
+    upper = true,
+    lower = true,
+}
+
+local function has_valid_longs(data)
+    local descriptions = data and data.descriptions
+    return descriptions ~= nil
+       and descriptions[0x0073] ~= nil
+       and descriptions[0x017F] ~= nil
+end
+
+local function make_initializer(tag)
+    return function(specification, data)
+        local resources = data and data.resources
+        local sequences = resources and resources.sequences
+        if not sequences then
+            specification.position = 1
+            return true
+        end
+
+        local first_gsub = nil
+        local first_lig = nil
+        local after_pre = nil
+
+        for i = 1, #sequences do
+            local seq = sequences[i]
+            local t = seq.type
+            if t and t:sub(1, 4) == "gsub" then
+                if not first_gsub then
+                    first_gsub = i
+                end
+                local feats = seq.features
+                if feats then
+                    if not first_lig then
+                        for k in next, feats do
+                            if LIGATURE_FEATURES[k] then
+                                first_lig = i
+                                break
+                            end
+                        end
+                    end
+                    for k in next, feats do
+                        if PRE_FEATURES[k] or k == tag then
+                            after_pre = i + 1
+                            break
+                        end
+                    end
+                end
+            end
+        end
+
+        if first_lig then
+            specification.position = first_lig
+        else
+            specification.position = after_pre or first_gsub or 1
+        end
+
+        -- Must return true so this initializer runs on every font (not cleared).
+        return true
+    end
+end
+
+local function filter_to_font(list, descriptions)
+    local out = {}
+    for i = 1, #list do
+        local cp = list[i]
+        if descriptions[cp] then
+            out[#out + 1] = cp
+        end
+    end
+    return out
+end
+
+local function build_spec(tag, cfg)
+    local init_fn = make_initializer(tag)
+    local protect_before_cps = parse_char_list(cfg.protect_before)
+    local protect_after_cps = parse_char_list(cfg.protect_after)
+
+    local dataset = {
+        -- Stage 1: contextual s (U+0073) -> long s (U+017F)
+        {
+            name       = tag,
+            type       = "chainsubstitution",
+            flags      = { false, false, false, false },
+            valid      = has_valid_longs,
+            initialize = init_fn,
+            lookups    = {
+                [1] = {
+                    type = "substitution",
+                    data = { [0x0073] = 0x017F },
+                },
+                -- Explicit identity sublookup: never use `false`, because
+                -- fontloader-font-otc.lua hassteps() silently drops rules
+                -- without active sublookup steps.
+                [2] = {
+                    type = "substitution",
+                    data = { [0x0073] = 0x0073 },
+                },
+            },
+            data = function(fontdata)
+                local descriptions = fontdata.descriptions
+
+                -- Build excluded-after set
+                local excluded_after = {}
+                if cfg.before_f == "short" then
+                    for i = 1, #F_GLYPHS do
+                        excluded_after[F_GLYPHS[i]] = true
+                    end
+                end
+                if cfg.before_b == "short" then excluded_after[0x0062] = true end
+                if cfg.before_k == "short" then excluded_after[0x006B] = true end
+                if cfg.before_h == "short" then excluded_after[0x0068] = true end
+                if cfg.before_accented == "short" then
+                    for cp in next, ACCENTED_LOWER_VOWELS do
+                        excluded_after[cp] = true
+                    end
+                end
+                for i = 1, #protect_before_cps do
+                    excluded_after[protect_before_cps[i]] = true
+                end
+
+                local allowed_after = {}
+                for i = 1, #ALL_LOWER do
+                    local cp = ALL_LOWER[i]
+                    if descriptions[cp] and not excluded_after[cp] then
+                        allowed_after[#allowed_after + 1] = cp
+                    end
+                end
+                if cfg.before_hyphen == "long" and descriptions[0x002D] then
+                    allowed_after[#allowed_after + 1] = 0x002D
+                end
+
+                -- Build protect-after (preceding glyph) set
+                local protect_after_set = {}
+                if cfg.after_f == "short" then
+                    protect_after_set[0x0066] = true -- f
+                    protect_after_set[0xFB00] = true -- ff ligature (U+FB00)
+                end
+                for i = 1, #protect_after_cps do
+                    protect_after_set[protect_after_cps[i]] = true
+                end
+                local protect_after = {}
+                for cp in next, protect_after_set do
+                    if descriptions[cp] then
+                        protect_after[#protect_after + 1] = cp
+                    end
+                end
+                sort(protect_after)
+
+                local rules = {}
+                if #protect_after > 0 then
+                    rules[#rules + 1] = {
+                        before  = { protect_after },
+                        current = { { 0x0073 } },
+                        lookups = { 2 },
+                    }
+                end
+
+                if cfg.final_ss == "short-short" then
+                    local allowed_after_no_s = {}
+                    for i = 1, #allowed_after do
+                        local cp = allowed_after[i]
+                        if cp ~= 0x0073 and cp ~= 0x017F then
+                            allowed_after_no_s[#allowed_after_no_s + 1] = cp
+                        end
+                    end
+                    if #allowed_after > 0 then
+                        rules[#rules + 1] = {
+                            current = { { 0x0073 } },
+                            after   = { { 0x0073 }, allowed_after },
+                            lookups = { 1 },
+                        }
+                    end
+                    if #allowed_after_no_s > 0 then
+                        rules[#rules + 1] = {
+                            current = { { 0x0073 } },
+                            after   = { allowed_after_no_s },
+                            lookups = { 1 },
+                        }
+                    end
+                else
+                    if #allowed_after > 0 then
+                        rules[#rules + 1] = {
+                            current = { { 0x0073 } },
+                            after   = { allowed_after },
+                            lookups = { 1 },
+                        }
+                    end
+                end
+
+                return { rules = rules }
+            end,
+        },
+    }
+
+    -- Stage 2: refine medial double long s (only when needed)
+    if cfg.medial_ss == "long-short" then
+        dataset[#dataset + 1] = {
+            name       = tag,
+            type       = "chainsubstitution",
+            flags      = { false, false, false, false },
+            valid      = has_valid_longs,
+            initialize = init_fn,
+            lookups    = {
+                [1] = {
+                    type = "substitution",
+                    data = { [0x017F] = 0x0073 },
+                },
+            },
+            data = function()
+                return {
+                    rules = {
+                        {
+                            before  = { { 0x017F } },
+                            current = { { 0x017F } },
+                            lookups = { 1 },
+                        },
+                    },
+                }
+            end,
+        }
+    elseif cfg.medial_ss == "before-i-short" then
+        dataset[#dataset + 1] = {
+            name       = tag,
+            type       = "chainsubstitution",
+            flags      = { false, false, false, false },
+            valid      = has_valid_longs,
+            initialize = init_fn,
+            lookups    = {
+                [1] = {
+                    type = "substitution",
+                    data = { [0x017F] = 0x0073 },
+                },
+            },
+            data = function(fontdata)
+                local i_class = filter_to_font(I_CLASS, fontdata.descriptions)
+                if #i_class == 0 then
+                    return { rules = {} }
+                end
+                return {
+                    rules = {
+                        {
+                            before  = { { 0x017F } },
+                            current = { { 0x017F } },
+                            after   = { i_class },
+                            lookups = { 1 },
+                        },
+                    },
+                }
+            end,
+        }
+    end
+
+    return {
+        name    = tag,
+        dataset = dataset,
+    }
+end
+%    \end{macrocode}
+%
+% \subsection{Profile Registry and Public API}
+%
+%    \begin{macrocode}
+local function normalize_opts(opts, base)
+    local cfg = copy_cfg(base or (default_profile and default_profile.cfg) or BUILTIN_PRESETS.english)
+    if type(opts) == "table" then
+        if opts.preset and opts.preset ~= "" then
+            local pname = lower(tostring(opts.preset))
+            pname = PRESET_ALIASES[pname] or pname
+            local pcfg = presets[pname]
+            if pcfg then
+                cfg = copy_cfg(pcfg)
+            else
+                warn("Unknown preset '" .. tostring(opts.preset) .. "', ignoring.")
+            end
+        end
+        for k, allowed in next, VALID_ENUMS do
+            local v = opts[k]
+            if v ~= nil and v ~= "" then
+                v = lower(tostring(v))
+                if allowed[v] then
+                    cfg[k] = v
+                else
+                    warn("Invalid value '" .. v .. "' for option '" .. k .. "', keeping '" .. cfg[k] .. "'.")
+                end
+            end
+        end
+        if opts.protect_before ~= nil then
+            cfg.protect_before = tostring(opts.protect_before)
+        end
+        if opts.protect_after ~= nil then
+            cfg.protect_after = tostring(opts.protect_after)
+        end
+    end
+    return cfg
+end
+
+local function register_profile_cfg(cfg)
+    local key = canonical_key(cfg)
+    local existing = profiles_by_key[key]
+    if existing then
+        return existing
+    end
+    next_profile_num = next_profile_num + 1
+    local id = "p" .. tostring(next_profile_num)
+    local tag = "als_" .. id
+    local profile = {
+        id   = id,
+        tag  = tag,
+        key  = key,
+        cfg  = copy_cfg(cfg),
+        spec = build_spec(tag, cfg),
+    }
+    profiles_by_key[key] = profile
+    profiles_by_id[id] = profile
+    return profile
+end
+
+------------------------------------------------------------------------
+-- Public API
+------------------------------------------------------------------------
+
+function M.has_preset(name)
+    if type(name) ~= "string" then return false end
+    local k = lower(name)
+    k = PRESET_ALIASES[k] or k
+    return presets[k] ~= nil
+end
+
+function M.get_preset_id(name)
+    if type(name) ~= "string" then return nil end
+    local k = lower(name)
+    k = PRESET_ALIASES[k] or k
+    return preset_ids[k]
+end
+
+function M.get_default_id()
+    return default_profile and default_profile.id or "p1"
+end
+
+function M.resolve_profile(opts)
+    local cfg = normalize_opts(opts, default_profile and default_profile.cfg or BUILTIN_PRESETS.english)
+    local profile = register_profile_cfg(cfg)
+    return profile.id
+end
+
+function M.set_default(opts)
+    local cfg = normalize_opts(opts, default_profile and default_profile.cfg or BUILTIN_PRESETS.english)
+    local profile = register_profile_cfg(cfg)
+    default_profile = profile
+    return profile.id
+end
+
+function M.define_preset(name, opts)
+    if type(name) ~= "string" or name == "" then
+        warn("Preset name must be a non-empty string.")
+        return nil
+    end
+    local k = lower(name)
+    local cfg = normalize_opts(opts, default_profile and default_profile.cfg or BUILTIN_PRESETS.english)
+    local profile = register_profile_cfg(cfg)
+    presets[k] = copy_cfg(cfg)
+    preset_ids[k] = profile.id
+    return profile.id
+end
+
+-- Helper for LaTeX: emit preset config or resolve safely
+function M.get_preset_cfg(name)
+    if type(name) ~= "string" then return nil end
+    local k = lower(name)
+    k = PRESET_ALIASES[k] or k
+    return presets[k]
+end
+
+-- Initialize built-in presets and default
+for name, cfg in next, BUILTIN_PRESETS do
+    local p = register_profile_cfg(cfg)
+    presets[name] = copy_cfg(cfg)
+    preset_ids[name] = p.id
+end
+for alias, target in next, PRESET_ALIASES do
+    preset_ids[alias] = preset_ids[target]
+end
+default_profile = profiles_by_id[preset_ids.english]
+%    \end{macrocode}
+%
+% \subsection{\texorpdfstring{\pkg{luaotfload}}{luaotfload} Feature Registration}
+%
+% A single \texttt{autolongs} feature is registered with
+% \pkg{luaotfload}. When activated in \texttt{node} mode on a font that
+% does not enable Small Caps, Unicase, or Uppercase, \texttt{init\_node}
+% lazily injects the requested profile's GSUB lookups into
+% \texttt{rawdata} (idempotently via
+% \texttt{rawdata.resources.alreadydone}) and enables its internal tag
+% on the font instance.
+%    \begin{macrocode}
+------------------------------------------------------------------------
+-- luaotfload feature registration
+------------------------------------------------------------------------
+
+local function resolve_value_to_profile(value)
+    if value == true or value == "on" or value == "true" or value == "default" or value == "" then
+        return default_profile
+    end
+    if type(value) ~= "string" then
+        return default_profile
+    end
+    local k = lower(value)
+    if profiles_by_id[k] then
+        return profiles_by_id[k]
+    end
+    local aliased = PRESET_ALIASES[k] or k
+    local pid = preset_ids[aliased]
+    if pid and profiles_by_id[pid] then
+        return profiles_by_id[pid]
+    end
+    -- Also allow passing raw tag "als_p1"
+    if k:sub(1, 4) == "als_" and profiles_by_id[k:sub(5)] then
+        return profiles_by_id[k:sub(5)]
+    end
+    return nil
+end
+
+local function init_node(tfmdata, value)
+    if not value or value == "off" or value == "false" or value == "none" then
+        return
+    end
+    local shared = tfmdata.shared
+    local features = shared and shared.features
+    if not features then
+        return
+    end
+    -- Automatically suppress long s for SmallCaps, Unicase, and Uppercase
+    if features.smcp or features.c2sc or features.pcap or features.unic or features.upper then
+        return
+    end
+
+    local profile = resolve_value_to_profile(value)
+    if not profile then
+        warn("Unknown AutoLongS profile '" .. tostring(value) .. "'.")
+        return
+    end
+
+    local rawdata = shared.rawdata
+    if not rawdata then
+        return
+    end
+
+    -- Lazily inject GSUB lookups (idempotent via rawdata.resources.alreadydone)
+    if fonts and fonts.handlers and fonts.handlers.otf and fonts.handlers.otf.enhancers then
+        fonts.handlers.otf.enhancers.addfeature(rawdata, profile.tag, profile.spec)
+        features[profile.tag] = true
+    end
+end
+
+local function init_base(tfmdata, value)
+    if not value or value == "off" or value == "false" or value == "none" then
+        return
+    end
+    warn("autolongs requires Renderer=Node (mode=node); ignoring in base mode.")
+end
+
+if fonts and fonts.handlers and fonts.handlers.otf and fonts.handlers.otf.features then
+    fonts.handlers.otf.features.register {
+        name         = "autolongs",
+        description  = "Contextual historical long s substitution",
+        initializers = {
+            node = init_node,
+            base = init_base,
+        },
+    }
+end
+
+_G.autolongs = M
+return M
+%</lua>
+%    \end{macrocode}
+%
+% \end{implementation}
+%
+% \Finale
+\endinput
