@@ -66,7 +66,7 @@ Modern text and \foreignlanguage{french}{aussi} stay modern.
 
 Regenerate `autolongs.sty` and `autolongs.lua` from `autolongs.dtx`:
 
-```powershell
+```sh
 luatex autolongs.ins
 ```
 
@@ -103,3 +103,7 @@ texlua tests/run-tests.lua
 
 - Requires LuaLaTeX and `mode=node`. Enabling `AutoLongS` automatically selects `Renderer=Node` for that font instance (so it works out of the box with `polyglossia`, which defaults to `Renderer=HarfBuzz`). Bare `luaotfload` usage with `mode=base` or `mode=harf` emits a warning and skips substitution.
 - German compound-word morpheme boundaries (e.g., *Wachstube* vs. *Wachſtube*) cannot be detected by GSUB alone; use `\shorts` to mark explicit round `s` positions.
+
+## AI Disclosure
+
+The package code, test suites, build scripts, and documentation in this repository were written by AI under the author's direction and review. They were generated via Antigravity in VS Code using **Orchestrator** with Gemini Neon (High) and Gemini Helium (Medium).
