@@ -55,6 +55,12 @@
 \tl_new:N \l__autolongs_tmpa_tl
 \tl_new:N \l__autolongs_tmpb_tl
 
+\bool_new:N \l__autolongs_active_bool
+\tl_new:N \l__autolongs_curr_lang_tl
+\tl_new:N \g__autolongs_lang_hooks_tl
+\tl_gset:Nn \g__autolongs_lang_hooks_tl { off }
+\prop_new:N \g__autolongs_lang_map_prop
+
 \cs_new_protected:Nn \__autolongs_clear_opts:
   {
     \tl_clear:N \l__autolongs_preset_tl
@@ -139,6 +145,10 @@
     protect-before .tl_set:N = \l__autolongs_protect_before_tl,
     protect-after  .tl_set:N = \l__autolongs_protect_after_tl,
 
+    language-hooks .choices:nn =
+      { off, active, always }
+      { \tl_gset:Ne \g__autolongs_lang_hooks_tl { \l_keys_choice_tl } },
+
     unknown .code:n =
       {
         \__autolongs_set_preset:n { \l_keys_key_str }
@@ -178,6 +188,12 @@
 \ProcessKeyOptions[autolongs]
 \lua_now:e { autolongs.set_default(\__autolongs_opts_to_lua:) }
 \__autolongs_clear_opts:
+\cs_new_protected:Nn \__autolongs_enable_id:N
+  {
+    \keys_set:nn { fontspec-renderer } { Renderer = Node }
+    \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=#1} }
+  }
+
 \cs_new_protected:Nn \__autolongs_fontspec_apply:n
   {
     \tl_set:Ne \l__autolongs_tmpa_tl { \tl_trim_spaces:n {#1} }
@@ -189,19 +205,19 @@
         { none }    { \keys_set:nn { fontspec-opentype } { RawFeature = {-autolongs} } }
         { }         {
                       \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
-                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                      \__autolongs_enable_id:N \l__autolongs_id_tl
                     }
         { on }      {
                       \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
-                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                      \__autolongs_enable_id:N \l__autolongs_id_tl
                     }
         { true }    {
                       \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
-                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                      \__autolongs_enable_id:N \l__autolongs_id_tl
                     }
         { default } {
                       \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
-                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                      \__autolongs_enable_id:N \l__autolongs_id_tl
                     }
       }
       {
@@ -215,7 +231,7 @@
               \exp_args:NNNV
             \group_end:
             \tl_set:Nn \l__autolongs_id_tl \l__autolongs_id_tl
-            \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+            \__autolongs_enable_id:N \l__autolongs_id_tl
           }
           {
             \str_if_eq:eeTF
@@ -224,7 +240,7 @@
               {
                 \tl_set:Ne \l__autolongs_id_tl
                   { \lua_now:e { tex.sprint(autolongs.get_preset_id("\__autolongs_esc:N \l__autolongs_tmpb_tl")) } }
-                \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                \__autolongs_enable_id:N \l__autolongs_id_tl
               }
               {
                 \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpa_tl
@@ -240,6 +256,172 @@
   }
 
 \defaultfontfeatures + { SmallCapsFeatures = { AutoLongS = Off } }
+\prop_gset_from_keyval:Nn \g__autolongs_lang_map_prop
+  {
+    english             = english,
+    british             = english,
+    american            = english,
+    ukenglish           = english,
+    usenglish           = english,
+    australian          = english,
+    canadian            = english,
+    newzealand          = english,
+    latin               = continental,
+    classiclatin        = continental,
+    medievallatin       = continental,
+    ecclesiasticallatin = continental,
+    french              = french,
+    frenchb             = french,
+    francais            = french,
+    acadian             = french,
+    canadien            = french,
+    italian             = italian,
+    spanish             = spanish,
+    espanol             = spanish,
+    castilian           = spanish,
+  }
+\NewDocumentCommand \autolongslanguage { m m }
+  {
+    \tl_set:Ne \l__autolongs_tmpa_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#1} } }
+    \tl_set:Ne \l__autolongs_tmpb_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#2} } }
+    \str_case:VnF \l__autolongs_tmpb_tl
+      {
+        { off }   { \prop_gput:NVn \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl { off } }
+        { false } { \prop_gput:NVn \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl { off } }
+        { none }  { \prop_gput:NVn \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl { off } }
+      }
+      {
+        \str_if_eq:eeTF
+          { \lua_now:e { tex.sprint(tostring(autolongs.has_preset("\__autolongs_esc:N \l__autolongs_tmpb_tl"))) } }
+          { true }
+          { \prop_gput:NVV \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl }
+          { \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpb_tl }
+      }
+  }
+\cs_new_protected:Nn \__autolongs_record_lang:
+  {
+    \cs_if_exist:NT \languagename
+      {
+        \tl_set:Ne \l__autolongs_curr_lang_tl
+          { \exp_args:Ne \str_lowercase:n { \languagename } }
+      }
+  }
+\cs_new_protected:Nn \__autolongs_enter_default:
+  {
+    \bool_set_false:N \l_tmpa_bool
+    \str_if_eq:VnF \g__autolongs_lang_hooks_tl { off }
+      {
+        \cs_if_exist:NT \languagename
+          {
+            \tl_set:Ne \l__autolongs_tmpa_tl
+              { \exp_args:Ne \str_lowercase:n { \languagename } }
+            \prop_get:NVNT \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl
+              {
+                \str_if_eq:VnF \l__autolongs_tmpb_tl { off }
+                  {
+                    \bool_set_true:N \l_tmpa_bool
+                    \autolongson [ \l__autolongs_tmpb_tl ]
+                  }
+              }
+          }
+      }
+    \bool_if:NF \l_tmpa_bool
+      { \autolongson }
+  }
+\prg_new_protected_conditional:Npnn \__autolongs_if_active: { T }
+  {
+    \bool_if:NTF \l__autolongs_active_bool
+      { \prg_return_true: }
+      {
+        \fontspec_if_current_feature:nTF { autolongs= }
+          { \prg_return_true: }
+          { \prg_return_false: }
+      }
+  }
+\cs_new_protected:Nn \__autolongs_on_lang_switch:
+  {
+    \str_if_eq:VnF \g__autolongs_lang_hooks_tl { off }
+      {
+        \fontspec_if_fontspec_font:T
+          {
+            \cs_if_exist:NT \languagename
+              {
+                \tl_set:Ne \l__autolongs_tmpa_tl
+                  { \exp_args:Ne \str_lowercase:n { \languagename } }
+                \str_case:Vn \g__autolongs_lang_hooks_tl
+                  {
+                    { active }
+                      {
+                        \tl_if_empty:NTF \l__autolongs_curr_lang_tl
+                          { \tl_set_eq:NN \l__autolongs_curr_lang_tl \l__autolongs_tmpa_tl }
+                          {
+                            \tl_if_eq:NNTF \l__autolongs_curr_lang_tl \l__autolongs_tmpa_tl
+                              {
+                                % If polyglossia's \__xpg_pop_language reset the font
+                                % on environment exit while autolongs is still active,
+                                % re-apply the mapped preset for this language.
+                                \bool_if:NT \l__autolongs_active_bool
+                                  {
+                                    \fontspec_if_current_feature:nF { autolongs= }
+                                      {
+                                        \prop_get:NVNT \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl
+                                          {
+                                            \str_if_eq:VnF \l__autolongs_tmpb_tl { off }
+                                              {
+                                                \addfontfeatures { AutoLongS = \l__autolongs_tmpb_tl }
+                                                \bool_set_true:N \l__autolongs_active_bool
+                                              }
+                                          }
+                                      }
+                                  }
+                              }
+                              {
+                                \tl_set_eq:NN \l__autolongs_curr_lang_tl \l__autolongs_tmpa_tl
+                                \__autolongs_if_active:T
+                                  {
+                                    \prop_get:NVNTF \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl
+                                      {
+                                        \str_if_eq:VnTF \l__autolongs_tmpb_tl { off }
+                                          { \addfontfeatures { AutoLongS = Off } }
+                                          {
+                                            \addfontfeatures { AutoLongS = \l__autolongs_tmpb_tl }
+                                            \bool_set_true:N \l__autolongs_active_bool
+                                          }
+                                      }
+                                      { \addfontfeatures { AutoLongS = Off } }
+                                  }
+                              }
+                          }
+                      }
+                    { always }
+                      {
+                        \tl_set_eq:NN \l__autolongs_curr_lang_tl \l__autolongs_tmpa_tl
+                        \prop_get:NVNTF \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl
+                          {
+                            \str_if_eq:VnTF \l__autolongs_tmpb_tl { off }
+                              { \__autolongs_if_active:T { \autolongsoff } }
+                              { \autolongson [ \l__autolongs_tmpb_tl ] }
+                          }
+                          { \__autolongs_if_active:T { \autolongsoff } }
+                      }
+                  }
+              }
+          }
+      }
+  }
+\hook_gput_code:nnn { begindocument/before } { autolongs }
+  {
+    \cs_if_exist:NT \AddBabelHook
+      {
+        \AddBabelHook { autolongs } { afterextras }
+          { \__autolongs_on_lang_switch: }
+      }
+    \cs_if_exist:NT \polyglossia@language@switched
+      {
+        \tl_gput_right:Nn \polyglossia@language@switched
+          { \__autolongs_on_lang_switch: }
+      }
+  }
 \NewDocumentCommand \autolongssetup { m }
   {
     \group_begin:
@@ -267,18 +449,30 @@
     \IfNoValueTF {#1}
       { \addfontfeatures { AutoLongS = On } }
       { \addfontfeatures { AutoLongS = {#1} } }
+    \bool_set_true:N \l__autolongs_active_bool
+    \__autolongs_record_lang:
   }
 
 \NewDocumentCommand \autolongsoff { }
   {
     \addfontfeatures { AutoLongS = Off }
+    \bool_set_false:N \l__autolongs_active_bool
   }
 
-\NewDocumentCommand \autolongs { o +m }
+\NewDocumentEnvironment { autolongs } { o }
+  {
+    \IfNoValueTF {#1}
+      { \__autolongs_enter_default: }
+      { \autolongson [#1] }
+    \ignorespaces
+  }
+  { }
+
+\NewDocumentCommand \textautolongs { o +m }
   {
     \group_begin:
       \IfNoValueTF {#1}
-        { \autolongson }
+        { \__autolongs_enter_default: }
         { \autolongson [#1] }
       #2
     \group_end:
@@ -301,7 +495,6 @@
   {
     \char"017F\relax
   }
-
 \endinput
 %%
 %% End of file `autolongs.sty'.

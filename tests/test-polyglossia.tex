@@ -1,0 +1,96 @@
+% tests/test-polyglossia.tex
+% Verification suite for autolongs polyglossia language hooks.
+\documentclass{article}
+\usepackage{polyglossia}
+\usepackage{autolongs}
+\usepackage{luacode}
+
+\setmainfont{EB Garamond}
+\setdefaultlanguage{english}
+\setotherlanguages{french,italian,latin,german}
+
+\begin{luacode*}
+test_passed = 0
+test_failed = 0
+
+local function extract_text(head)
+    local out = {}
+    local n = head
+    while n do
+        if n.id == node.id("glyph") then
+            if n.components then
+                out[#out + 1] = extract_text(n.components)
+            else
+                local cp = n.char
+                out[#out + 1] = (cp < 0x110000) and utf8.char(cp) or string.format("<U+%X>", cp)
+            end
+        elseif n.id == node.id("glue") then
+            out[#out + 1] = " "
+        elseif n.id == node.id("disc") and n.replace then
+            out[#out + 1] = extract_text(n.replace)
+        end
+        n = n.next
+    end
+    return table.concat(out)
+end
+
+function check_box(label, boxnum, expected)
+    local got = extract_text(tex.box[boxnum].head)
+    if got == expected then
+        test_passed = test_passed + 1
+    else
+        test_failed = test_failed + 1
+        texio.write_nl("term and log",
+            string.format("FAIL [%s]: got '%s', expected '%s'", label, got, expected))
+    end
+end
+
+function report_summary()
+    texio.write_nl("term and log", "")
+    texio.write_nl("term and log",
+        string.format("autolongs polyglossia tests: %d passed, %d failed.", test_passed, test_failed))
+    if test_failed > 0 then
+        tex.error(string.format("%d autolongs polyglossia test(s) failed!", test_failed))
+    end
+end
+\end{luacode*}
+
+\newbox\testbox
+\newcommand{\TestRule}[3]{%
+  \setbox\testbox\hbox{#2}%
+  \directlua{check_box("\luaescapestring{#1}", \number\testbox, "\luaescapestring{#3}")}%
+}
+
+\begin{document}
+
+% 1. Default: language-hooks=off
+\TestRule{xpg:off-italian}{\textitalian{illustrissimo}}{illustrissimo}
+\TestRule{xpg:off-french}{\textfrench{aussi}}{aussi}
+
+% 2. language-hooks=active
+\autolongssetup{language-hooks=active}
+\TestRule{xpg:active-outside-fr}{\textfrench{aussi}}{aussi}
+\TestRule{xpg:active-outside-it}{\textitalian{illustrissimo}}{illustrissimo}
+\begin{autolongs}
+  \TestRule{xpg:active-inside-en}{possible}{poſsible}
+  \TestRule{xpg:active-inside-fr}{\textfrench{aussi}}{auſſi}
+  \TestRule{xpg:active-inside-it}{\textitalian{illustrissimo, così}}{illuſtriſsimo, così}
+  \TestRule{xpg:active-inside-la}{\foreignlanguage{latin}{esse, offset}}{eſſe, offſet}
+  \TestRule{xpg:active-inside-de}{\textgerman{Wachstube}}{Wachstube}
+  \begin{italian}
+    \TestRule{xpg:active-env-it}{essere}{eſſere}
+  \end{italian}
+  \TestRule{xpg:active-inside-en-after}{possible}{poſsible}
+\end{autolongs}
+\TestRule{xpg:active-after-env}{possible}{possible}
+
+% 3. language-hooks=always + custom off mapping
+\autolongssetup{language-hooks=always}
+\autolongslanguage{french}{off}
+\TestRule{xpg:always-it}{\textitalian{illustrissimo}}{illuſtriſsimo}
+\TestRule{xpg:always-fr-off}{\textfrench{aussi}}{aussi}
+\TestRule{xpg:always-la}{\foreignlanguage{latin}{esse}}{eſſe}
+\TestRule{xpg:always-de-unmapped}{\textgerman{Wachstube}}{Wachstube}
+
+\directlua{report_summary()}
+\end{document}

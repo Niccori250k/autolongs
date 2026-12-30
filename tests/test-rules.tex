@@ -273,7 +273,7 @@ end
   % Manual overrides
   \TestRule{en:shorts}{mi\shorts shapen}{misſhapen}
   \TestRule{en:textshorts}{\textshorts{possible}}{possible}
-  \TestRule{en:textlongs-it}{\autolongs[italian]{illustrissimo}}{illuſtriſsimo}
+  \TestRule{en:textlongs-it}{\textautolongs[italian]{illustrissimo}}{illuſtriſsimo}
   \TestRule{en:addff-off}{\addfontfeatures{AutoLongS=Off}possible}{possible}
   \TestRule{en:addff-it}{\addfontfeatures{AutoLongS=italian}illustrissimo}{illuſtriſsimo}
   % Discretionary unbroken
@@ -456,6 +456,23 @@ end
 ]{EB Garamond}
 {\scFontTest
   \TestNoLongS{scfont:smallcaps}{\textsc{possible}}
+}
+
+% --------------------------------------------------------------------
+% 14. autolongs environment (local scoping)
+% --------------------------------------------------------------------
+\newfontfamily\ebgModern{EB Garamond}
+{\ebgModern
+  \TestRule{env:before}{possible}{possible}
+  \begin{autolongs}
+    \TestRule{env:inside-default}{possible}{poſsible}
+    \TestRule{env:inside-default-en}{husband}{husband}
+  \end{autolongs}
+  \TestRule{env:after-default}{possible}{possible}
+  \begin{autolongs}[italian]
+    \TestRule{env:inside-italian}{illustrissimo}{illuſtriſsimo}
+  \end{autolongs}
+  \TestRule{env:after-italian}{illustrissimo}{illustrissimo}
 }
 
 \directlua{report_summary()}

@@ -8,11 +8,12 @@ The package is maintained as a literate-programming `.dtx`/`.ins` source (`autol
 
 - **Historical presets** for English (18th c., late 18th c., 17th c., italic), Continental/Latin, French, Italian, and Spanish, plus a minimal baseline.
 - **Fine-grained rule toggles** (`medial-ss`, `final-ss`, `before-f`, `after-f`, `before-b`, `before-k`, `before-h`, `before-accented`, `before-hyphen`, `protect-before`, `protect-after`).
+- **Environment & inline scoping**: `\begin{autolongs}[<opts>] ... \end{autolongs}`, `\textautolongs[<opts>]{<text>}`, `\textshorts{<text>}`, `\autolongson`/`\autolongsoff`, `\shorts`, and `\longs`.
+- **Optional `babel` and `polyglossia` integration**: `language-hooks=off|active|always` (default `off`) and `\autolongslanguage{<lang>}{<preset>}`.
 - **Ligature-friendly GSUB ordering**: lookups are injected before `liga`/`hlig`/`clig`/`dlig`/`rlig`/`calt`, so historical ligatures like `ſt`, `ſi`, `ſl`, `ſh`, and `ſſ` form automatically when the font provides them and `hlig` is enabled. Works cleanly with fonts that also use `calt` for long-s alternates.
-- **Small Caps & Uppercase safe**: automatically disabled when `smcp`, `c2sc`, `pcap`, `unic`, or `upper` is active.
+- **Small Caps & Uppercase safe**: automatically disabled when `smcp`, `c2sc`, `pcap`, `unic`, or `upper` is active, and adds `SmallCapsFeatures={AutoLongS=Off}` to `\defaultfontfeatures` for separate `SmallCapsFont` files.
 - **Graceful fallback**: fonts without `U+017F` are skipped cleanly without errors or `.notdef` glyphs.
 - **Hyphenation-safe**: works through LuaTeX's `\discretionary` handling.
-- **Custom profiles & overrides**: `\autolongssetup`, `\autolongsdefine`, `\autolongson`/`\autolongsoff`, `\autolongs`/`\textshorts`, `\shorts`, and `\longs`.
 
 ## Quick Start
 
@@ -30,6 +31,21 @@ The satisfaction of his own house is possible.
 \textsc{possible} % stays round s
 mi\shorts shapen  % explicit round s
 \end{document}
+```
+
+### Quoting Historical Passages with `babel` or `polyglossia`
+
+```latex
+\usepackage[ngerman,latin,italian,french,english]{babel}
+\usepackage[language-hooks=active]{autolongs}
+
+Modern text and \foreignlanguage{french}{aussi} stay modern.
+\begin{autolongs}
+  English: possible.
+  French: \foreignlanguage{french}{aussi}.
+  Italian: \foreignlanguage{italian}{illustrissimo}.
+  Latin: \foreignlanguage{latin}{esse, offset}.
+\end{autolongs}
 ```
 
 ## Built-in Presets
@@ -79,7 +95,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File samples\build-samples.ps1
 
 ## Testing
 
-Run the automated LuaLaTeX glyph-level test suite:
+Run the automated LuaLaTeX test suites (`test-rules.tex`, `test-babel.tex`, and `test-polyglossia.tex`):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
@@ -87,5 +103,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
 
 ## Notes
 
-- Requires LuaLaTeX and `mode=node` (the default `fontspec` renderer under LuaLaTeX).
+- Requires LuaLaTeX and `mode=node`. Enabling `AutoLongS` automatically selects `Renderer=Node` for that font instance (so it works out of the box with `polyglossia`, which defaults to `Renderer=HarfBuzz`). Bare `luaotfload` usage with `mode=base` or `mode=harf` emits a warning and skips substitution.
 - German compound-word morpheme boundaries (e.g., *Wachstube* vs. *Wachſtube*) cannot be detected by GSUB alone; use `\shorts` to mark explicit round `s` positions.

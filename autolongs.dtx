@@ -107,6 +107,17 @@
 % \setmainfont[AutoLongS]{Latin Modern Roman}
 % \end{verbatim}
 %
+% For quoting historical passages inside a modern paper, use the
+% \texttt{autolongs} environment:
+%
+% \begin{verbatim}
+% Modern prose here.
+% \begin{autolongs}[english]
+%   The satisfaction of his own house is possible.
+% \end{autolongs}
+% Modern prose resumes here.
+% \end{verbatim}
+%
 % When upright and italic use different presets, \pkg{autolongs} keeps
 % each face's GSUB feature tag separate:
 % {\specEng possible, possess, less} (upright) vs.\
@@ -160,24 +171,48 @@
 %   profile and overridden with \meta{keyvals}.
 % \end{function}
 %
+% \begin{function}{\autolongslanguage}
+%   \begin{syntax}
+%     \cs{autolongslanguage}\Arg{lang}\Arg{preset}
+%   \end{syntax}
+%   Maps a \pkg{babel} or \pkg{polyglossia} language name (matched
+%   case-insensitively) to a preset name or \texttt{off}. Used when
+%   \texttt{language-hooks} is set to \texttt{active} or \texttt{always}.
+% \end{function}
+%
 % \begin{function}{\autolongson, \autolongsoff}
 %   \begin{syntax}
 %     \cs{autolongson}\oarg{opts}
 %     \cs{autolongsoff}
 %   \end{syntax}
 %   Switches long \textit{s} on (with the default profile or \meta{opts})
-%   or off on the current \pkg{fontspec} font via \cs{addfontfeatures}.
+%   or off on the current \pkg{fontspec} font via \cs{addfontfeatures},
+%   and updates the local active flag used by \texttt{language-hooks}.
 % \end{function}
 %
-% \begin{function}{\autolongs, \textshorts}
+% \begin{env}{autolongs}
 %   \begin{syntax}
-%     \cs{autolongs}\oarg{opts}\Arg{text}
+%     \cs{begin}\{autolongs\}\oarg{opts}
+%     \meta{content}
+%     \cs{end}\{autolongs\}
+%   \end{syntax}
+%   Locally enables long \textit{s} for quoting passages inside a modern
+%   document. When \meta{opts} is omitted and \texttt{language-hooks} is
+%   not \texttt{off}, the current \cs{languagename}'s mapped preset is
+%   selected automatically; otherwise the global default profile is used.
+% \end{env}
+%
+% \begin{function}{\textautolongs, \textshorts}
+%   \begin{syntax}
+%     \cs{textautolongs}\oarg{opts}\Arg{text}
 %     \cs{textshorts}\Arg{text}
 %   \end{syntax}
 %   Scoped inline wrappers around \cs{autolongson} and \cs{autolongsoff}.
-%   The wrapper is named \cs{autolongs} rather than \cs{textlongs} to
-%   avoid colliding with \pkg{hyperref}'s \file{puenc.def}, which
-%   defines \cs{textlongs} as a zero-argument symbol for \textsc{u+017f}.
+%   The wrapper is named \cs{textautolongs} rather than \cs{textlongs}
+%   to avoid colliding with \pkg{hyperref}'s \file{puenc.def} (which
+%   defines \cs{textlongs} as a zero-argument symbol for \textsc{u+017f}),
+%   and rather than \cs{autolongs} so that \verb|\begin{autolongs}|
+%   remains free for the environment.
 % \end{function}
 %
 % \begin{function}{\shorts, \longs}
@@ -204,7 +239,58 @@
 %     \texttt{before-hyphen}: \texttt{short} \textbar{} \texttt{long}.
 %   \item \texttt{protect-before}, \texttt{protect-after}: additional
 %     UTF-8 characters before or after which \texttt{s} remains short.
+%   \item \texttt{language-hooks}: \texttt{off} (default) \textbar{}
+%     \texttt{active} \textbar{} \texttt{always}. Controls optional
+%     integration with \pkg{babel} and \pkg{polyglossia} (see below).
 % \end{itemize}
+%
+% \subsection{Language Hooks with \texorpdfstring{\pkg{babel}}{babel} and \texorpdfstring{\pkg{polyglossia}}{polyglossia}}
+%
+% In scholarly papers, authors frequently switch languages for modern
+% citations, abstracts, or terminology as well as for historical
+% quotations. Automatically enabling long \textit{s} whenever a language
+% changes could unintentionally alter modern text, so
+% \texttt{language-hooks} defaults to \texttt{off}:
+%
+% \begin{itemize}
+%   \item \texttt{language-hooks=off} (default): no automatic switching on
+%     \pkg{babel} or \pkg{polyglossia} language changes.
+%   \item \texttt{language-hooks=active}: switches presets automatically
+%     \emph{only} when \pkg{autolongs} is already active (for example,
+%     inside \verb|\begin{autolongs}| or on a document whose main font
+%     uses \texttt{AutoLongS}). Unmapped languages (such as German or
+%     Greek) temporarily disable long \textit{s} so historical rules are
+%     never misapplied. On the initial \verb|\begin{document}| hook, the
+%     current language is recorded without overriding an explicit
+%     main-font preset.
+%   \item \texttt{language-hooks=always}: automatically enables the
+%     mapped preset whenever switching into a mapped language, even
+%     outside \verb|\begin{autolongs}|, and disables it for unmapped
+%     languages or languages mapped to \texttt{off}.
+% \end{itemize}
+%
+% Default language mappings cover \texttt{english} (and regional
+% variants \texttt{british}, \texttt{american}, \texttt{ukenglish},
+% \texttt{usenglish}, \texttt{australian}, \texttt{canadian},
+% \texttt{newzealand}), \texttt{latin} (and \texttt{classiclatin},
+% \texttt{medievallatin}, \texttt{ecclesiasticallatin} $\to$
+% \texttt{continental}), \texttt{french} (and \texttt{frenchb},
+% \texttt{francais}, \texttt{acadian}, \texttt{canadien}),
+% \texttt{italian}, and \texttt{spanish} (and \texttt{espanol},
+% \texttt{castilian}). Use \cs{autolongslanguage} to add, change, or
+% disable any mapping.
+%
+% \begin{verbatim}
+% \usepackage[language-hooks=active]{autolongs}
+% \autolongslanguage{ngerman}{off}
+% ...
+% Modern text and \foreignlanguage{french}{aussi} stay modern.
+% \begin{autolongs}
+%   English: possible.
+%   French: \foreignlanguage{french}{aussi}.
+%   Italian: \foreignlanguage{italian}{illustrissimo}.
+% \end{autolongs}
+% \end{verbatim}
 %
 % \section{Specimens}
 %
@@ -272,9 +358,12 @@
 %     \cs{defaultfontfeatures} so that separate \texttt{SmallCapsFont}
 %     files (which do not set \texttt{+smcp}) are also protected.
 %   \item \textbf{Renderer requirement:} \pkg{autolongs} requires
-%     \texttt{mode=node} (the \pkg{fontspec} default under Lua\LaTeX).
-%     In \texttt{mode=base}, a warning is emitted and substitution is
-%     skipped.
+%     \texttt{mode=node}. Enabling \texttt{AutoLongS} automatically
+%     selects \texttt{Renderer=Node} for that font instance (so it works
+%     out of the box with \pkg{polyglossia}, which defaults to
+%     \texttt{Renderer=HarfBuzz}). In bare \pkg{luaotfload} usage with
+%     \texttt{mode=base} or \texttt{mode=harf}, a warning is emitted and
+%     substitution is skipped.
 %   \item \textbf{German compound boundaries:} Because OpenType GSUB has
 %     no morphological analysis, automatic Fugenelement detection (e.g.\
 %     \textit{Wachstube} vs.\ \textit{Wach{\specEng\longs}tube}) is
@@ -286,15 +375,23 @@
 %
 % \section{Implementation of \texorpdfstring{\file{autolongs.sty}}{autolongs.sty}}
 %
-% The \LaTeX3 package file \file{autolongs.sty} provides engine
-% verification, option parsing via \pkg{l3keys}, \pkg{fontspec}
-% integration through the \texttt{AutoLongS} key, and the user-facing
-% macros. All internal state is kept in explicitly prefixed
-% \verb|__autolongs| variables and functions so that the single
-% \file{.dtx} source can cleanly emit both \TeX{} and Lua files.
+% The \LaTeX3 package file \file{autolongs.sty} is intentionally thin:
+% it performs engine verification, parses options via \pkg{l3keys},
+% bridges option tables into Lua, integrates with \pkg{fontspec} via
+% the \texttt{AutoLongS} key, manages optional \pkg{babel} and
+% \pkg{polyglossia} hooks, and exposes the user commands and
+% environment. All internal identifiers carry the explicit prefix
+% \verb|__autolongs| (instead of \pkg{l3docstrip}'s \verb|@@|
+% shorthand) so that the same \file{.dtx} file can safely emit both
+% \TeX{} and Lua modules.
 %
 % \subsection{Header, Engine Check, and Lua Bridge}
 %
+% The package requires Lua\LaTeX\ because it relies on \pkg{luaotfload}'s
+% OpenType feature registration API. It loads \pkg{fontspec} first so
+% that the \texttt{fontspec} key modules exist, then loads
+% \file{autolongs.lua} once via \texttt{require} and stores the module
+% table in the global \texttt{autolongs}.
 %    \begin{macrocode}
 %<*package>
 \NeedsTeXFormat{LaTeX2e}
@@ -317,9 +414,11 @@
 %    \end{macrocode}
 %
 % \begin{macro}{\__autolongs_esc:N}
-% Safely escapes the current contents of a token list variable for
-% embedding inside a Lua double-quoted string literal using the
-% \cs{luaescapestring} primitive without double-expanding active tokens.
+% Escapes the exact contents of a token list variable for embedding
+% inside a Lua double-quoted string literal using the primitive
+% \cs{luaescapestring}. Wrapping the variable with \cs{exp_not:V}
+% ensures that active UTF-8 characters or punctuation are expanded
+% exactly once (to their stored token list) before Lua string escaping.
 %    \begin{macrocode}
 \cs_new:Npn \__autolongs_esc:N #1
   { \tex_luaescapestring:D { \exp_not:V #1 } }
@@ -328,8 +427,12 @@
 %
 % \subsection{Option State and \texorpdfstring{\pkg{l3keys}}{l3keys} Definitions}
 %
-% Each rule key corresponds directly to a field in the Lua profile
-% schema. Empty token lists represent ``inherit from current default''.
+% Each rule key maps to a dedicated token list variable. An empty value
+% means ``inherit from the current default profile'' when passed to Lua.
+% Two additional local variables (\verb|\l__autolongs_active_bool| and
+% \verb|\l__autolongs_curr_lang_tl|) track activation state and the
+% last observed \cs{languagename} for \texttt{language-hooks}. Two
+% global variables store the hook mode and the language-to-preset map.
 %    \begin{macrocode}
 \tl_new:N \l__autolongs_preset_tl
 \tl_new:N \l__autolongs_medial_ss_tl
@@ -346,6 +449,12 @@
 \tl_new:N \l__autolongs_id_tl
 \tl_new:N \l__autolongs_tmpa_tl
 \tl_new:N \l__autolongs_tmpb_tl
+
+\bool_new:N \l__autolongs_active_bool
+\tl_new:N \l__autolongs_curr_lang_tl
+\tl_new:N \g__autolongs_lang_hooks_tl
+\tl_gset:Nn \g__autolongs_lang_hooks_tl { off }
+\prop_new:N \g__autolongs_lang_map_prop
 
 \cs_new_protected:Nn \__autolongs_clear_opts:
   {
@@ -402,7 +511,8 @@
 % \cs{autolongssetup}, \cs{autolongsdefine}, and inline
 % \texttt{AutoLongS=\{\ldots\}} specifications. Bare unknown keys fall
 % through to \cs{__autolongs_set_preset:n} so users can write
-% \verb|\usepackage[italian]{autolongs}|.
+% \verb|\usepackage[italian]{autolongs}|. The \texttt{language-hooks}
+% key is purely a \LaTeX-layer setting and is never serialized to Lua.
 %    \begin{macrocode}
 \keys_define:nn { autolongs }
   {
@@ -448,6 +558,10 @@
     protect-before .tl_set:N = \l__autolongs_protect_before_tl,
     protect-after  .tl_set:N = \l__autolongs_protect_after_tl,
 
+    language-hooks .choices:nn =
+      { off, active, always }
+      { \tl_gset:Ne \g__autolongs_lang_hooks_tl { \l_keys_choice_tl } },
+
     unknown .code:n =
       {
         \__autolongs_set_preset:n { \l_keys_key_str }
@@ -456,7 +570,9 @@
 %    \end{macrocode}
 %
 % \begin{macro}{\__autolongs_opts_to_lua:}
-% Serializes every non-empty option variable into a Lua table literal.
+% Serializes every non-empty rule variable into a Lua table literal.
+% Empty fields are omitted so that Lua inherits them from either the
+% selected \texttt{preset} or the current default profile.
 %    \begin{macrocode}
 \cs_new:Nn \__autolongs_opts_to_lua:
   {
@@ -502,8 +618,17 @@
 % identifier (\texttt{autolongs=p1}, \texttt{p2}, \ldots) rather than
 % a bare boolean \texttt{+autolongs}. Using concrete IDs prevents
 % \pkg{luaotfload}'s font cache from conflating two fonts defined with
-% different \cs{autolongssetup} defaults.
+% different \cs{autolongssetup} defaults. Finally,
+% \verb|\defaultfontfeatures+{SmallCapsFeatures={AutoLongS=Off}}|
+% protects fonts whose small caps come from a separate font file (where
+% \pkg{fontspec} does not pass \texttt{+smcp}).
 %    \begin{macrocode}
+\cs_new_protected:Nn \__autolongs_enable_id:N
+  {
+    \keys_set:nn { fontspec-renderer } { Renderer = Node }
+    \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=#1} }
+  }
+
 \cs_new_protected:Nn \__autolongs_fontspec_apply:n
   {
     \tl_set:Ne \l__autolongs_tmpa_tl { \tl_trim_spaces:n {#1} }
@@ -515,19 +640,19 @@
         { none }    { \keys_set:nn { fontspec-opentype } { RawFeature = {-autolongs} } }
         { }         {
                       \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
-                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                      \__autolongs_enable_id:N \l__autolongs_id_tl
                     }
         { on }      {
                       \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
-                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                      \__autolongs_enable_id:N \l__autolongs_id_tl
                     }
         { true }    {
                       \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
-                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                      \__autolongs_enable_id:N \l__autolongs_id_tl
                     }
         { default } {
                       \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
-                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                      \__autolongs_enable_id:N \l__autolongs_id_tl
                     }
       }
       {
@@ -541,7 +666,7 @@
               \exp_args:NNNV
             \group_end:
             \tl_set:Nn \l__autolongs_id_tl \l__autolongs_id_tl
-            \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+            \__autolongs_enable_id:N \l__autolongs_id_tl
           }
           {
             \str_if_eq:eeTF
@@ -550,7 +675,7 @@
               {
                 \tl_set:Ne \l__autolongs_id_tl
                   { \lua_now:e { tex.sprint(autolongs.get_preset_id("\__autolongs_esc:N \l__autolongs_tmpb_tl")) } }
-                \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                \__autolongs_enable_id:N \l__autolongs_id_tl
               }
               {
                 \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpa_tl
@@ -569,8 +694,243 @@
 %    \end{macrocode}
 % \end{macro}
 %
-% \subsection{User Commands}
+% \subsection{Language Mapping and \texorpdfstring{\pkg{babel}}{babel}/\texorpdfstring{\pkg{polyglossia}}{polyglossia} Hooks}
 %
+% We populate \verb|\g__autolongs_lang_map_prop| with sensible defaults
+% for common \pkg{babel} and \pkg{polyglossia} language names. Any
+% language absent from the property list (or mapped to \texttt{off})
+% disables long \textit{s} when the hook fires.
+%    \begin{macrocode}
+\prop_gset_from_keyval:Nn \g__autolongs_lang_map_prop
+  {
+    english             = english,
+    british             = english,
+    american            = english,
+    ukenglish           = english,
+    usenglish           = english,
+    australian          = english,
+    canadian            = english,
+    newzealand          = english,
+    latin               = continental,
+    classiclatin        = continental,
+    medievallatin       = continental,
+    ecclesiasticallatin = continental,
+    french              = french,
+    frenchb             = french,
+    francais            = french,
+    acadian             = french,
+    canadien            = french,
+    italian             = italian,
+    spanish             = spanish,
+    espanol             = spanish,
+    castilian           = spanish,
+  }
+%    \end{macrocode}
+%
+% \begin{macro}{\autolongslanguage}
+% Validates a language mapping and stores it in
+% \verb|\g__autolongs_lang_map_prop|. Mapping to \texttt{off},
+% \texttt{false}, or \texttt{none} records \texttt{off}.
+%    \begin{macrocode}
+\NewDocumentCommand \autolongslanguage { m m }
+  {
+    \tl_set:Ne \l__autolongs_tmpa_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#1} } }
+    \tl_set:Ne \l__autolongs_tmpb_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#2} } }
+    \str_case:VnF \l__autolongs_tmpb_tl
+      {
+        { off }   { \prop_gput:NVn \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl { off } }
+        { false } { \prop_gput:NVn \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl { off } }
+        { none }  { \prop_gput:NVn \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl { off } }
+      }
+      {
+        \str_if_eq:eeTF
+          { \lua_now:e { tex.sprint(tostring(autolongs.has_preset("\__autolongs_esc:N \l__autolongs_tmpb_tl"))) } }
+          { true }
+          { \prop_gput:NVV \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl }
+          { \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpb_tl }
+      }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
+% \begin{macro}{\__autolongs_record_lang:}
+% Helper that saves the current lowercased \cs{languagename} (if
+% defined) into \verb|\l__autolongs_curr_lang_tl|.
+%    \begin{macrocode}
+\cs_new_protected:Nn \__autolongs_record_lang:
+  {
+    \cs_if_exist:NT \languagename
+      {
+        \tl_set:Ne \l__autolongs_curr_lang_tl
+          { \exp_args:Ne \str_lowercase:n { \languagename } }
+      }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
+% \begin{macro}{\__autolongs_enter_default:}
+% Called by \verb|\begin{autolongs}| when no optional argument is
+% given. If \texttt{language-hooks} is enabled and the current
+% \cs{languagename} maps to a preset, that preset is activated;
+% otherwise the global default profile is used.
+%    \begin{macrocode}
+\cs_new_protected:Nn \__autolongs_enter_default:
+  {
+    \bool_set_false:N \l_tmpa_bool
+    \str_if_eq:VnF \g__autolongs_lang_hooks_tl { off }
+      {
+        \cs_if_exist:NT \languagename
+          {
+            \tl_set:Ne \l__autolongs_tmpa_tl
+              { \exp_args:Ne \str_lowercase:n { \languagename } }
+            \prop_get:NVNT \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl
+              {
+                \str_if_eq:VnF \l__autolongs_tmpb_tl { off }
+                  {
+                    \bool_set_true:N \l_tmpa_bool
+                    \autolongson [ \l__autolongs_tmpb_tl ]
+                  }
+              }
+          }
+      }
+    \bool_if:NF \l_tmpa_bool
+      { \autolongson }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
+% \begin{macro}{\__autolongs_if_active:T}
+% Checks whether \pkg{autolongs} is currently active either via the
+% local boolean flag or via an explicit \texttt{autolongs=} feature
+% on the current \pkg{fontspec} font instance.
+%    \begin{macrocode}
+\prg_new_protected_conditional:Npnn \__autolongs_if_active: { T }
+  {
+    \bool_if:NTF \l__autolongs_active_bool
+      { \prg_return_true: }
+      {
+        \fontspec_if_current_feature:nTF { autolongs= }
+          { \prg_return_true: }
+          { \prg_return_false: }
+      }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
+% \begin{macro}{\__autolongs_on_lang_switch:}
+% Executed by \pkg{babel}'s \texttt{afterextras} hook or
+% \pkg{polyglossia}'s \cs{polyglossia@language@switched} hook. Both
+% run \emph{after} the language package has selected any language-specific
+% font family, so \cs{addfontfeatures} applies to the right face.
+% Under \texttt{active}, the initial \verb|\begin{document}| call only
+% records \verb|\l__autolongs_curr_lang_tl| so an explicit main-font
+% \texttt{AutoLongS} preset is never overwritten.
+%    \begin{macrocode}
+\cs_new_protected:Nn \__autolongs_on_lang_switch:
+  {
+    \str_if_eq:VnF \g__autolongs_lang_hooks_tl { off }
+      {
+        \fontspec_if_fontspec_font:T
+          {
+            \cs_if_exist:NT \languagename
+              {
+                \tl_set:Ne \l__autolongs_tmpa_tl
+                  { \exp_args:Ne \str_lowercase:n { \languagename } }
+                \str_case:Vn \g__autolongs_lang_hooks_tl
+                  {
+                    { active }
+                      {
+                        \tl_if_empty:NTF \l__autolongs_curr_lang_tl
+                          { \tl_set_eq:NN \l__autolongs_curr_lang_tl \l__autolongs_tmpa_tl }
+                          {
+                            \tl_if_eq:NNTF \l__autolongs_curr_lang_tl \l__autolongs_tmpa_tl
+                              {
+                                % If polyglossia's \__xpg_pop_language reset the font
+                                % on environment exit while autolongs is still active,
+                                % re-apply the mapped preset for this language.
+                                \bool_if:NT \l__autolongs_active_bool
+                                  {
+                                    \fontspec_if_current_feature:nF { autolongs= }
+                                      {
+                                        \prop_get:NVNT \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl
+                                          {
+                                            \str_if_eq:VnF \l__autolongs_tmpb_tl { off }
+                                              {
+                                                \addfontfeatures { AutoLongS = \l__autolongs_tmpb_tl }
+                                                \bool_set_true:N \l__autolongs_active_bool
+                                              }
+                                          }
+                                      }
+                                  }
+                              }
+                              {
+                                \tl_set_eq:NN \l__autolongs_curr_lang_tl \l__autolongs_tmpa_tl
+                                \__autolongs_if_active:T
+                                  {
+                                    \prop_get:NVNTF \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl
+                                      {
+                                        \str_if_eq:VnTF \l__autolongs_tmpb_tl { off }
+                                          { \addfontfeatures { AutoLongS = Off } }
+                                          {
+                                            \addfontfeatures { AutoLongS = \l__autolongs_tmpb_tl }
+                                            \bool_set_true:N \l__autolongs_active_bool
+                                          }
+                                      }
+                                      { \addfontfeatures { AutoLongS = Off } }
+                                  }
+                              }
+                          }
+                      }
+                    { always }
+                      {
+                        \tl_set_eq:NN \l__autolongs_curr_lang_tl \l__autolongs_tmpa_tl
+                        \prop_get:NVNTF \g__autolongs_lang_map_prop \l__autolongs_tmpa_tl \l__autolongs_tmpb_tl
+                          {
+                            \str_if_eq:VnTF \l__autolongs_tmpb_tl { off }
+                              { \__autolongs_if_active:T { \autolongsoff } }
+                              { \autolongson [ \l__autolongs_tmpb_tl ] }
+                          }
+                          { \__autolongs_if_active:T { \autolongsoff } }
+                      }
+                  }
+              }
+          }
+      }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
+% Registering the hooks inside \texttt{begindocument/before} makes
+% \pkg{autolongs} independent of whether \pkg{babel} or
+% \pkg{polyglossia} is loaded before or after it. For \pkg{babel},
+% \texttt{afterextras} runs after \texttt{babel-fontspec}. For
+% \pkg{polyglossia}, \cs{polyglossia@language@switched} is invoked by
+% both \cs{xpg_otherlanguage:nn} (used by \verb|\text<lang>| and
+% \cs{foreignlanguage}) and \cs{__xpg_start_language:nn} (used by
+% \cs{selectlanguage} and language environments).
+%    \begin{macrocode}
+\hook_gput_code:nnn { begindocument/before } { autolongs }
+  {
+    \cs_if_exist:NT \AddBabelHook
+      {
+        \AddBabelHook { autolongs } { afterextras }
+          { \__autolongs_on_lang_switch: }
+      }
+    \cs_if_exist:NT \polyglossia@language@switched
+      {
+        \tl_gput_right:Nn \polyglossia@language@switched
+          { \__autolongs_on_lang_switch: }
+      }
+  }
+%    \end{macrocode}
+%
+% \subsection{User Commands and Environment}
+%
+% Note that \cs{autolongson} and \cs{autolongsoff} update
+% \verb|\l__autolongs_active_bool| inside the current \TeX{} group, so
+% both \verb|\begin{autolongs}...\end{autolongs}| and
+% \verb|\textautolongs{...}| / \verb|\textshorts{...}| restore the
+% outer font and state automatically on exit.
 %    \begin{macrocode}
 \NewDocumentCommand \autolongssetup { m }
   {
@@ -599,18 +959,30 @@
     \IfNoValueTF {#1}
       { \addfontfeatures { AutoLongS = On } }
       { \addfontfeatures { AutoLongS = {#1} } }
+    \bool_set_true:N \l__autolongs_active_bool
+    \__autolongs_record_lang:
   }
 
 \NewDocumentCommand \autolongsoff { }
   {
     \addfontfeatures { AutoLongS = Off }
+    \bool_set_false:N \l__autolongs_active_bool
   }
 
-\NewDocumentCommand \autolongs { o +m }
+\NewDocumentEnvironment { autolongs } { o }
+  {
+    \IfNoValueTF {#1}
+      { \__autolongs_enter_default: }
+      { \autolongson [#1] }
+    \ignorespaces
+  }
+  { }
+
+\NewDocumentCommand \textautolongs { o +m }
   {
     \group_begin:
       \IfNoValueTF {#1}
-        { \autolongson }
+        { \__autolongs_enter_default: }
         { \autolongson [#1] }
       #2
     \group_end:
@@ -633,18 +1005,25 @@
   {
     \char"017F\relax
   }
-
 %</package>
 %    \end{macrocode}
 %
 % \section{Implementation of \texorpdfstring{\file{autolongs.lua}}{autolongs.lua}}
 %
-% The Lua module implements Unicode Latin lowercase classification, the
-% historical preset registry, deduplicated GSUB \texttt{chainsubstitution}
-% specification building, and the \pkg{luaotfload} feature dispatcher.
+% The Lua module \file{autolongs.lua} contains all linguistic and
+% OpenType logic. It builds Latin Unicode character classes, maintains
+% a deduplicated registry of normalized rule profiles, compiles each
+% profile into a one- or two-stage GSUB \texttt{chainsubstitution}
+% specification, and registers a single \pkg{luaotfload} feature
+% dispatcher named \texttt{autolongs}.
 %
-% \subsection{Module Header and Logging}
+% \subsection{Module Setup, Upvalues, and Diagnostics}
 %
+% Standard library functions are bound to local upvalues once at load
+% time for clarity and modest speed gains during font loading.
+% Diagnostics route through \texttt{luatexbase.module\_warning} when
+% available so warnings follow standard \LaTeX{} log formatting, with
+% a fallback to \texttt{texio.write\_nl} for standalone Lua\TeX{} use.
 %    \begin{macrocode}
 %<*lua>
 -- autolongs.lua
@@ -676,15 +1055,31 @@ end
 %
 % \subsection{Unicode Character Classification}
 %
-% \pkg{autolongs} decides whether a lowercase \texttt{s} is medial by
-% checking whether the following glyph belongs to \texttt{ALL\_LOWER}
-% (Latin lowercase letters in Basic Latin, Latin-1 Supplement, Latin
-% Extended-A/B/C/D, and Latin Extended Additional). Uppercase letters,
-% punctuation, digits, spaces, and presentation ligatures are excluded.
-% At load time, \file{luaotfload-unicode} and \file{lua-uni-normalize}
-% are queried via \texttt{pcall} to capture every lowercase Latin letter
-% and every NFD-decomposable accented vowel, backed by static baseline
-% tables.
+% A central design choice of \pkg{autolongs} is to formulate the main
+% medial rule as a \emph{positive lookahead}:
+% \begin{quote}
+%   Replace \texttt{s} (\textsc{u+0073}) by \textsc{u+017f} if and only
+%   if it is immediately followed by a glyph in \texttt{allowed\_after}.
+% \end{quote}
+% Using a positive lookahead over lowercase Latin letters rather than a
+% negative lookahead over ``word delimiters'' has two decisive benefits:
+% \begin{itemize}
+%   \item Spaces, punctuation, apostrophes, quotation marks, digits,
+%     uppercase letters, kerns, math shifts, and the end of a horizontal
+%     box all \emph{automatically} keep \texttt{s} short without
+%     needing to enumerate every delimiter in Unicode.
+%   \item Precomposed accented vowels (\texttt{ACCENTED\_LOWER\_VOWELS})
+%     and \texttt{i}-variants (\texttt{I\_CLASS}) can be cleanly included
+%     or excluded per preset.
+% \end{itemize}
+%
+% Conversely, combining marks and Unicode presentation ligatures
+% (\textsc{u+fb00}--\textsc{u+fb04}) are excluded from
+% \texttt{ALL\_LOWER}, and the lookup flags are set to
+% \verb|{ false, false, false, false }| (i.e.\ marks are \emph{not}
+% ignored). \texttt{F\_GLYPHS} explicitly lists \texttt{f} together
+% with the compatibility \texttt{f}-ligature codepoints in case literal
+% presentation forms appear in source text.
 %    \begin{macrocode}
 ------------------------------------------------------------------------
 -- Unicode Latin lowercase & accented vowel classification
@@ -769,7 +1164,33 @@ local F_GLYPHS = {
     0xFB03, -- ffi ligature (U+FB03)
     0xFB04, -- ffl ligature (U+FB04)
 }
-
+%    \end{macrocode}
+%
+% \texttt{build\_char\_classes()} constructs the final sorted array
+% \texttt{ALL\_LOWER} and the hash sets \texttt{ALL\_LOWER\_SET} and
+% \texttt{ACCENTED\_LOWER\_VOWELS} in four steps:
+% \begin{enumerate}
+%   \item Seed \texttt{all\_lower\_set} with Basic Latin
+%     \texttt{a}--\texttt{z}, Latin-1 Supplement lowercase, and
+%     \texttt{EXTRA\_LOWER} (letters like sharp~s and dotless~i that
+%     need explicit inclusion).
+%   \item Query \file{luaotfload-unicode}'s \texttt{casemapping} tables
+%     via \texttt{pcall}. In UnicodeData, a codepoint in
+%     \texttt{LATIN\_RANGES} is lowercase if it is \texttt{cased} and
+%     does not have a \texttt{lowercase} mapping of its own
+%     (\texttt{cased[cp] and not lowercase[cp]}). If
+%     \file{luaotfload-unicode} is unavailable, fall back to the
+%     Latin Extended-A odd-codepoint pattern.
+%   \item Seed \texttt{accented\_vowel\_set} with
+%     \texttt{STATIC\_ACCENTED\_LOWER\_VOWELS}, then augment it via
+%     \file{lua-uni-normalize}'s \texttt{NFD} function: any lowercase
+%     letter whose canonical decomposition has length $> 1$ and begins
+%     with a base vowel in \texttt{VOWEL\_BASES} is marked accented.
+%   \item Sort \texttt{all\_lower} numerically so generated GSUB tables
+%     are deterministic across Lua runs (where \texttt{next} iteration
+%     order is randomized).
+% \end{enumerate}
+%    \begin{macrocode}
 local function build_char_classes()
     local all_lower_set = {}
     local accented_vowel_set = {}
@@ -844,11 +1265,16 @@ end
 local ALL_LOWER, ALL_LOWER_SET, ACCENTED_LOWER_VOWELS = build_char_classes()
 %    \end{macrocode}
 %
-% \subsection{Presets, Normalization, and Canonical Keys}
+% \subsection{Presets, Schema Normalization, and Canonical Keys}
 %
-% Every profile normalizes to eleven fields and produces a deterministic
-% \texttt{canonical\_key} string so identical option combinations share
-% one profile ID and one GSUB specification object.
+% Every profile normalizes to eleven fields. Rule toggles use explicit
+% string enumerations (\texttt{"short"} / \texttt{"long"},
+% \texttt{"long-short"} / \texttt{long-long} / \texttt{before-i-short})
+% rather than booleans so that the meaning of each option is unambiguous
+% without memorizing polarity. \texttt{BUILTIN\_PRESETS} encodes the
+% standard historical conventions, and \texttt{PRESET\_ALIASES} maps
+% convenient synonyms (\texttt{english-18c} $\to$ \texttt{english},
+% \texttt{latin} $\to$ \texttt{continental}).
 %    \begin{macrocode}
 ------------------------------------------------------------------------
 -- Presets & configuration schema
@@ -1006,7 +1432,18 @@ local function copy_cfg(src)
         protect_after   = src.protect_after or "",
     }
 end
-
+%    \end{macrocode}
+%
+% \texttt{parse\_char\_list} decodes a UTF-8 string into sorted, unique
+% codepoints while ignoring ASCII whitespace and commas, so users can
+% write either \verb|protect-before={d,g}| or \verb|protect-before={dg}|
+% interchangeably. \texttt{canonical\_key} encodes all eleven fields
+% (with \texttt{protect\_before} and \texttt{protect\_after} formatted
+% as uppercase hexadecimal codepoints) into one pipe-delimited string.
+% Two option sets that differ only in whitespace, ordering, or alias
+% names therefore hash to the exact same key and share a single GSUB
+% profile.
+%    \begin{macrocode}
 -- Extract sorted unique UTF-8 codepoints from a string, ignoring spaces/commas.
 local function parse_char_list(str)
     if not str or str == "" then return {} end
@@ -1052,24 +1489,18 @@ local function canonical_key(cfg)
 end
 %    \end{macrocode}
 %
-% \subsection{Dynamic GSUB Positioning and Lookup Builder}
+% \subsection{Font Validation and Dynamic GSUB Positioning}
 %
-% Two subtle properties of \pkg{luaotfload}'s \file{fontloader-font-otc.lua}
-% govern the design of \texttt{make\_initializer} and \texttt{build\_spec}:
-% \begin{enumerate}
-%   \item Using \texttt{prepend = true} on a multi-step \texttt{dataset}
-%     inserts each step at index \texttt{first}, reversing their order so
-%     Stage~2 would run before Stage~1. Instead, \texttt{make\_initializer}
-%     computes \texttt{specification.position} dynamically before the
-%     earliest ligature lookup (or after \texttt{ccmp}/\texttt{locl}/%
-%     \texttt{smcp}/\texttt{upper}/\texttt{lower} and prior stages of the
-%     same \texttt{tag}), and returns \texttt{true} so it is re-evaluated
-%     for every font.
-%   \item Using \texttt{lookups = \{ false \}} for a contextual ignore
-%     rule causes \texttt{hassteps()} to return \texttt{false} and silently
-%     drop the rule. Stage~1 therefore uses an explicit identity sublookup
-%     (\texttt{[0x0073] = 0x0073}).
-% \end{enumerate}
+% The registry maintains five private tables: \texttt{presets} and
+% \texttt{preset\_ids} index named presets (lowercased);
+% \texttt{profiles\_by\_key} and \texttt{profiles\_by\_id} deduplicate
+% compiled profile objects; and \texttt{default\_profile} points to the
+% active default profile.
+%
+% \texttt{has\_valid\_longs(data)} checks that the target font contains
+% both \textsc{u+0073} (\texttt{s}) and \textsc{u+017f} (long~s). If
+% either glyph is missing, \pkg{luaotfload} skips the feature silently
+% rather than inserting broken lookups or producing \texttt{.notdef}.
 %    \begin{macrocode}
 ------------------------------------------------------------------------
 -- Profile registry & GSUB feature builder
@@ -1110,7 +1541,34 @@ local function has_valid_longs(data)
        and descriptions[0x0073] ~= nil
        and descriptions[0x017F] ~= nil
 end
-
+%    \end{macrocode}
+%
+% In \pkg{luaotfload}'s \file{fontloader-font-otc.lua},
+% \texttt{addfeature} iterates over \texttt{dataset} entries in order
+% and calls each entry's \texttt{initialize(specification, data)} hook
+% before inserting the resulting sequence into
+% \texttt{data.resources.sequences}. A static \texttt{prepend = true}
+% would insert every step at index \texttt{first}, reversing their
+% execution order so Stage~2 would run before Stage~1.
+%
+% \texttt{make\_initializer(tag)} solves this cleanly:
+% \begin{itemize}
+%   \item It locates the earliest GSUB lookup belonging to any feature
+%     in \texttt{LIGATURE\_FEATURES} (\texttt{first\_lig}). When
+%     present, inserting at \texttt{first\_lig} shifts all ligatures
+%     down by one slot, so Stage~2 automatically lands immediately
+%     \emph{after} Stage~1 and strictly \emph{before} every ligature
+%     and \texttt{calt} lookup.
+%   \item When a font has no ligature lookups, it inserts at
+%     \texttt{after\_pre} (the slot after the last feature in
+%     \texttt{PRE\_FEATURES} or a previously inserted stage of our own
+%     \texttt{tag}), which likewise preserves Stage~1 $\to$ Stage~2
+%     ordering.
+%   \item It returns \texttt{true} so \pkg{luaotfload} keeps the
+%     initializer intact and re-evaluates it for every font rather than
+%     clearing it after the first use.
+% \end{itemize}
+%    \begin{macrocode}
 local function make_initializer(tag)
     return function(specification, data)
         local resources = data and data.resources
@@ -1172,7 +1630,54 @@ local function filter_to_font(list, descriptions)
     end
     return out
 end
-
+%    \end{macrocode}
+%
+% \subsection{Two-Stage GSUB \texttt{chainsubstitution} Specification}
+%
+% \texttt{build\_spec(tag, cfg)} compiles a normalized configuration
+% into a \texttt{dataset} table with one or two
+% \texttt{chainsubstitution} stages. Each stage supplies its rules via
+% a callback \texttt{data = function(fontdata)} so every codepoint list
+% is filtered through \texttt{fontdata.descriptions} at injection time.
+%
+% \textbf{Stage~1} converts qualifying \texttt{s} glyphs to
+% \textsc{u+017f} using two sublookups:
+% \begin{itemize}
+%   \item Lookup~1: \texttt{s} $\to$ \textsc{u+017f} (substitution).
+%   \item Lookup~2: \texttt{s} $\to$ \texttt{s} (explicit identity
+%     ignore rule). In \file{fontloader-font-otc.lua}, a rule with
+%     \texttt{lookups = \{ false \}} fails the \texttt{hassteps()} test
+%     and is silently discarded; an explicit identity sublookup ensures
+%     the \texttt{before = \{ protect\_after \}} rule actually blocks
+%     later rules from firing.
+% \end{itemize}
+% When \texttt{final\_ss = "short-short"}, a single lookahead cannot
+% express ``followed by another letter, except \texttt{ss} at word
+% end'', so Stage~1 emits two rules: one matching \texttt{s} followed
+% by \texttt{s} and any glyph in \texttt{allowed\_after} (preserving
+% medial double-\texttt{s}), and one matching \texttt{s} followed by
+% any glyph in \texttt{allowed\_after} other than \texttt{s} or
+% \textsc{u+017f}. Because \pkg{luaotfload}'s \texttt{chaindisk}
+% handler already evaluates chained rules across \TeX{}
+% \cs{discretionary} nodes, hyphenation works without extra node code.
+%
+% \textbf{Stage~2} is added only when \texttt{medial\_ss} is not
+% \texttt{"long-long"}. Because OpenType GSUB scans left-to-right and
+% mutates nodes in place:
+% \begin{itemize}
+%   \item For \texttt{long-short}, the rule
+%     \texttt{before = \{ U+017F \}, current = \{ U+017F \}} turns
+%     \textit{long-long} into \textit{long-short}. On a triple run
+%     \textit{long-long-long}, the second glyph becomes \texttt{s}, so
+%     the third glyph no longer sees \textsc{u+017f} before it and
+%     remains long (\textit{long-short-long}, e.g.\
+%     \textit{mistressship}).
+%   \item For \texttt{before-i-short} (Italian/Spanish), the same rule
+%     adds \texttt{after = \{ i\_class \}} so only double-\texttt{s}
+%     preceding \texttt{i} (or an accented/\texttt{dotless} \texttt{i})
+%     becomes \textit{long-short}.
+% \end{itemize}
+%    \begin{macrocode}
 local function build_spec(tag, cfg)
     local init_fn = make_initializer(tag)
     local protect_before_cps = parse_char_list(cfg.protect_before)
@@ -1360,8 +1865,17 @@ local function build_spec(tag, cfg)
 end
 %    \end{macrocode}
 %
-% \subsection{Profile Registry and Public API}
+% \subsection{Profile Registry and Public Bridge API}
 %
+% \texttt{normalize\_opts} overlays an option table onto either a named
+% \texttt{preset} or the given \texttt{base} profile, warning and
+% keeping the previous value on any invalid enumeration string.
+% \texttt{register\_profile\_cfg} checks \texttt{profiles\_by\_key}
+% first so that identical configurations always reuse the exact same
+% \texttt{profile.spec} table object. Keeping table identity stable is
+% crucial because \pkg{luaotfload} deduplicates injected features by
+% keying \texttt{rawdata.resources.alreadydone} on the \texttt{spec}
+% table reference itself.
 %    \begin{macrocode}
 local function normalize_opts(opts, base)
     local cfg = copy_cfg(base or (default_profile and default_profile.cfg) or BUILTIN_PRESETS.english)
@@ -1417,7 +1931,15 @@ local function register_profile_cfg(cfg)
     profiles_by_id[id] = profile
     return profile
 end
-
+%    \end{macrocode}
+%
+% The public module table \texttt{M} exposes a minimal bridge called by
+% \file{autolongs.sty} to query presets, resolve inline option tables
+% to canonical profile IDs, update the default profile, and register
+% user-defined presets. At the bottom of this block, all built-in
+% presets and aliases are eagerly registered and \texttt{english} is
+% chosen as the initial default profile.
+%    \begin{macrocode}
 ------------------------------------------------------------------------
 -- Public API
 ------------------------------------------------------------------------
@@ -1488,13 +2010,34 @@ default_profile = profiles_by_id[preset_ids.english]
 %
 % \subsection{\texorpdfstring{\pkg{luaotfload}}{luaotfload} Feature Registration}
 %
-% A single \texttt{autolongs} feature is registered with
-% \pkg{luaotfload}. When activated in \texttt{node} mode on a font that
-% does not enable Small Caps, Unicase, or Uppercase, \texttt{init\_node}
-% lazily injects the requested profile's GSUB lookups into
-% \texttt{rawdata} (idempotently via
-% \texttt{rawdata.resources.alreadydone}) and enables its internal tag
-% on the font instance.
+% Rather than registering one OpenType feature tag per preset,
+% \pkg{autolongs} registers a single dispatcher feature named
+% \texttt{autolongs}. This keeps \texttt{RawFeature=-autolongs}
+% unambiguous when turning long \textit{s} off, and ensures that
+% overriding a preset in \texttt{ItalicFeatures} or
+% \cs{addfontfeatures} replaces the previous value cleanly.
+%
+% When \texttt{init\_node(tfmdata, value)} runs:
+% \begin{enumerate}
+%   \item It exits immediately if \texttt{value} is falsy or
+%     \texttt{"off"}/\texttt{"false"}/\texttt{"none"}.
+%   \item It checks \texttt{tfmdata.shared.features} for \texttt{smcp},
+%     \texttt{c2sc}, \texttt{pcap}, \texttt{unic}, or \texttt{upper} and
+%     returns without modifying the font if any is active.
+%   \item It resolves \texttt{value} (which may be a profile ID like
+%     \texttt{"p1"}, a preset name/alias, or a raw tag like
+%     \texttt{"als\_p1"}) via \texttt{resolve\_value\_to\_profile}.
+%   \item It lazily calls \texttt{otf.enhancers.addfeature(rawdata,
+%     profile.tag, profile.spec)} (idempotent per font via
+%     \texttt{rawdata.resources.alreadydone}) and enables
+%     \texttt{features[profile.tag] = true}.
+% \end{enumerate}
+% Because injection happens lazily on demand, fonts that never request
+% \texttt{autolongs} incur zero overhead, and mid-document
+% \cs{addfontfeatures} calls work even on fonts loaded earlier in the
+% preamble. In \texttt{base} and \texttt{harf} modes,
+% \texttt{init\_unsupported} emits a warning because \pkg{luaotfload}
+% only runs dynamically injected GSUB lookups in \texttt{node} mode.
 %    \begin{macrocode}
 ------------------------------------------------------------------------
 -- luaotfload feature registration
@@ -1555,11 +2098,13 @@ local function init_node(tfmdata, value)
     end
 end
 
-local function init_base(tfmdata, value)
-    if not value or value == "off" or value == "false" or value == "none" then
-        return
+local function make_unsupported_init(mode_name)
+    return function(tfmdata, value)
+        if not value or value == "off" or value == "false" or value == "none" then
+            return
+        end
+        warn("autolongs requires Renderer=Node (mode=node); ignoring in " .. mode_name .. " mode.")
     end
-    warn("autolongs requires Renderer=Node (mode=node); ignoring in base mode.")
 end
 
 if fonts and fonts.handlers and fonts.handlers.otf and fonts.handlers.otf.features then
@@ -1568,7 +2113,8 @@ if fonts and fonts.handlers and fonts.handlers.otf and fonts.handlers.otf.featur
         description  = "Contextual historical long s substitution",
         initializers = {
             node = init_node,
-            base = init_base,
+            base = make_unsupported_init("base"),
+            harf = make_unsupported_init("harf"),
         },
     }
 end

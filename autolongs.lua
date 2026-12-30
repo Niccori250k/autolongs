@@ -128,7 +128,6 @@ local F_GLYPHS = {
     0xFB03, -- ffi ligature (U+FB03)
     0xFB04, -- ffl ligature (U+FB04)
 }
-
 local function build_char_classes()
     local all_lower_set = {}
     local accented_vowel_set = {}
@@ -357,7 +356,6 @@ local function copy_cfg(src)
         protect_after   = src.protect_after or "",
     }
 end
-
 -- Extract sorted unique UTF-8 codepoints from a string, ignoring spaces/commas.
 local function parse_char_list(str)
     if not str or str == "" then return {} end
@@ -440,7 +438,6 @@ local function has_valid_longs(data)
        and descriptions[0x0073] ~= nil
        and descriptions[0x017F] ~= nil
 end
-
 local function make_initializer(tag)
     return function(specification, data)
         local resources = data and data.resources
@@ -502,7 +499,6 @@ local function filter_to_font(list, descriptions)
     end
     return out
 end
-
 local function build_spec(tag, cfg)
     local init_fn = make_initializer(tag)
     local protect_before_cps = parse_char_list(cfg.protect_before)
@@ -742,7 +738,6 @@ local function register_profile_cfg(cfg)
     profiles_by_id[id] = profile
     return profile
 end
-
 ------------------------------------------------------------------------
 -- Public API
 ------------------------------------------------------------------------
@@ -868,11 +863,13 @@ local function init_node(tfmdata, value)
     end
 end
 
-local function init_base(tfmdata, value)
-    if not value or value == "off" or value == "false" or value == "none" then
-        return
+local function make_unsupported_init(mode_name)
+    return function(tfmdata, value)
+        if not value or value == "off" or value == "false" or value == "none" then
+            return
+        end
+        warn("autolongs requires Renderer=Node (mode=node); ignoring in " .. mode_name .. " mode.")
     end
-    warn("autolongs requires Renderer=Node (mode=node); ignoring in base mode.")
 end
 
 if fonts and fonts.handlers and fonts.handlers.otf and fonts.handlers.otf.features then
@@ -881,7 +878,8 @@ if fonts and fonts.handlers and fonts.handlers.otf and fonts.handlers.otf.featur
         description  = "Contextual historical long s substitution",
         initializers = {
             node = init_node,
-            base = init_base,
+            base = make_unsupported_init("base"),
+            harf = make_unsupported_init("harf"),
         },
     }
 end
