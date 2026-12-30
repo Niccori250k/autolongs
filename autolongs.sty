@@ -1,0 +1,303 @@
+%% autolongs.sty
+%% Automatic contextual long s (U+017F) via LuaTeX GSUB features.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesExplPackage{autolongs}{2026/12/31}{0.1.0}
+  {Automatic contextual long s via LuaTeX GSUB features}
+
+\msg_new:nnn { autolongs } { luatex-required }
+  { The~autolongs~package~requires~LuaLaTeX. }
+\msg_new:nnn { autolongs } { unknown-preset }
+  { Unknown~autolongs~preset~'#1'. }
+
+\sys_if_engine_luatex:F
+  {
+    \msg_fatal:nn { autolongs } { luatex-required }
+  }
+
+\RequirePackage{fontspec}
+
+\lua_now:n { autolongs = require("autolongs") }
+
+\cs_new:Npn \__autolongs_esc:N #1
+  { \tex_luaescapestring:D { \exp_not:V #1 } }
+
+%% --------------------------------------------------------------------
+%% Key definitions (l3keys)
+%% --------------------------------------------------------------------
+
+\tl_new:N \l__autolongs_preset_tl
+\tl_new:N \l__autolongs_medial_ss_tl
+\tl_new:N \l__autolongs_final_ss_tl
+\tl_new:N \l__autolongs_before_f_tl
+\tl_new:N \l__autolongs_after_f_tl
+\tl_new:N \l__autolongs_before_b_tl
+\tl_new:N \l__autolongs_before_k_tl
+\tl_new:N \l__autolongs_before_h_tl
+\tl_new:N \l__autolongs_before_accented_tl
+\tl_new:N \l__autolongs_before_hyphen_tl
+\tl_new:N \l__autolongs_protect_before_tl
+\tl_new:N \l__autolongs_protect_after_tl
+\tl_new:N \l__autolongs_id_tl
+\tl_new:N \l__autolongs_tmpa_tl
+\tl_new:N \l__autolongs_tmpb_tl
+
+\cs_new_protected:Nn \__autolongs_clear_opts:
+  {
+    \tl_clear:N \l__autolongs_preset_tl
+    \tl_clear:N \l__autolongs_medial_ss_tl
+    \tl_clear:N \l__autolongs_final_ss_tl
+    \tl_clear:N \l__autolongs_before_f_tl
+    \tl_clear:N \l__autolongs_after_f_tl
+    \tl_clear:N \l__autolongs_before_b_tl
+    \tl_clear:N \l__autolongs_before_k_tl
+    \tl_clear:N \l__autolongs_before_h_tl
+    \tl_clear:N \l__autolongs_before_accented_tl
+    \tl_clear:N \l__autolongs_before_hyphen_tl
+    \tl_clear:N \l__autolongs_protect_before_tl
+    \tl_clear:N \l__autolongs_protect_after_tl
+  }
+
+\cs_new_protected:Nn \__autolongs_set_preset:n
+  {
+    \tl_set:Ne \l__autolongs_tmpa_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#1} } }
+    \str_if_eq:eeTF
+      { \lua_now:e { tex.sprint(tostring(autolongs.has_preset("\__autolongs_esc:N \l__autolongs_tmpa_tl"))) } }
+      { true }
+      {
+        \tl_set_eq:NN \l__autolongs_preset_tl \l__autolongs_tmpa_tl
+        % Clear overrides so explicit preset resets previous inline overrides
+        \tl_clear:N \l__autolongs_medial_ss_tl
+        \tl_clear:N \l__autolongs_final_ss_tl
+        \tl_clear:N \l__autolongs_before_f_tl
+        \tl_clear:N \l__autolongs_after_f_tl
+        \tl_clear:N \l__autolongs_before_b_tl
+        \tl_clear:N \l__autolongs_before_k_tl
+        \tl_clear:N \l__autolongs_before_h_tl
+        \tl_clear:N \l__autolongs_before_accented_tl
+        \tl_clear:N \l__autolongs_before_hyphen_tl
+        \tl_clear:N \l__autolongs_protect_before_tl
+        \tl_clear:N \l__autolongs_protect_after_tl
+      }
+      {
+        \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpa_tl
+      }
+  }
+
+\keys_define:nn { autolongs }
+  {
+    preset .code:n = { \__autolongs_set_preset:n {#1} },
+    style  .meta:n = { preset = {#1} },
+
+    medial-ss .choices:nn =
+      { long-short, long-long, before-i-short }
+      { \tl_set:Ne \l__autolongs_medial_ss_tl { \l_keys_choice_tl } },
+
+    final-ss .choices:nn =
+      { long-short, short-short }
+      { \tl_set:Ne \l__autolongs_final_ss_tl { \l_keys_choice_tl } },
+
+    before-f .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_f_tl { \l_keys_choice_tl } },
+
+    after-f .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_after_f_tl { \l_keys_choice_tl } },
+
+    before-b .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_b_tl { \l_keys_choice_tl } },
+
+    before-k .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_k_tl { \l_keys_choice_tl } },
+
+    before-h .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_h_tl { \l_keys_choice_tl } },
+
+    before-accented .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_accented_tl { \l_keys_choice_tl } },
+
+    before-hyphen .choices:nn =
+      { short, long }
+      { \tl_set:Ne \l__autolongs_before_hyphen_tl { \l_keys_choice_tl } },
+
+    protect-before .tl_set:N = \l__autolongs_protect_before_tl,
+    protect-after  .tl_set:N = \l__autolongs_protect_after_tl,
+
+    unknown .code:n =
+      {
+        \__autolongs_set_preset:n { \l_keys_key_str }
+      },
+  }
+
+\cs_new:Nn \__autolongs_opts_to_lua:
+  {
+    {
+      \tl_if_empty:NF \l__autolongs_preset_tl
+        { preset = "\__autolongs_esc:N \l__autolongs_preset_tl", }
+      \tl_if_empty:NF \l__autolongs_medial_ss_tl
+        { medial_ss = "\__autolongs_esc:N \l__autolongs_medial_ss_tl", }
+      \tl_if_empty:NF \l__autolongs_final_ss_tl
+        { final_ss = "\__autolongs_esc:N \l__autolongs_final_ss_tl", }
+      \tl_if_empty:NF \l__autolongs_before_f_tl
+        { before_f = "\__autolongs_esc:N \l__autolongs_before_f_tl", }
+      \tl_if_empty:NF \l__autolongs_after_f_tl
+        { after_f = "\__autolongs_esc:N \l__autolongs_after_f_tl", }
+      \tl_if_empty:NF \l__autolongs_before_b_tl
+        { before_b = "\__autolongs_esc:N \l__autolongs_before_b_tl", }
+      \tl_if_empty:NF \l__autolongs_before_k_tl
+        { before_k = "\__autolongs_esc:N \l__autolongs_before_k_tl", }
+      \tl_if_empty:NF \l__autolongs_before_h_tl
+        { before_h = "\__autolongs_esc:N \l__autolongs_before_h_tl", }
+      \tl_if_empty:NF \l__autolongs_before_accented_tl
+        { before_accented = "\__autolongs_esc:N \l__autolongs_before_accented_tl", }
+      \tl_if_empty:NF \l__autolongs_before_hyphen_tl
+        { before_hyphen = "\__autolongs_esc:N \l__autolongs_before_hyphen_tl", }
+      \tl_if_empty:NF \l__autolongs_protect_before_tl
+        { protect_before = "\__autolongs_esc:N \l__autolongs_protect_before_tl", }
+      \tl_if_empty:NF \l__autolongs_protect_after_tl
+        { protect_after = "\__autolongs_esc:N \l__autolongs_protect_after_tl", }
+    }
+  }
+
+%% Process package options (sets initial default profile)
+\__autolongs_clear_opts:
+\ProcessKeyOptions[autolongs]
+\lua_now:e { autolongs.set_default(\__autolongs_opts_to_lua:) }
+\__autolongs_clear_opts:
+
+%% --------------------------------------------------------------------
+%% fontspec integration
+%% --------------------------------------------------------------------
+
+\cs_new_protected:Nn \__autolongs_fontspec_apply:n
+  {
+    \tl_set:Ne \l__autolongs_tmpa_tl { \tl_trim_spaces:n {#1} }
+    \tl_set:Ne \l__autolongs_tmpb_tl { \exp_args:Ne \str_lowercase:n { \l__autolongs_tmpa_tl } }
+    \str_case:VnF \l__autolongs_tmpb_tl
+      {
+        { off }     { \keys_set:nn { fontspec-opentype } { RawFeature = {-autolongs} } }
+        { false }   { \keys_set:nn { fontspec-opentype } { RawFeature = {-autolongs} } }
+        { none }    { \keys_set:nn { fontspec-opentype } { RawFeature = {-autolongs} } }
+        { }         {
+                      \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
+                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                    }
+        { on }      {
+                      \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
+                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                    }
+        { true }    {
+                      \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
+                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                    }
+        { default } {
+                      \tl_set:Ne \l__autolongs_id_tl { \lua_now:n { tex.sprint(autolongs.get_default_id()) } }
+                      \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+                    }
+      }
+      {
+        \tl_if_in:NnTF \l__autolongs_tmpa_tl { = }
+          {
+            \group_begin:
+              \__autolongs_clear_opts:
+              \keys_set:nn { autolongs } {#1}
+              \tl_set:Ne \l__autolongs_id_tl
+                { \lua_now:e { tex.sprint(autolongs.resolve_profile(\__autolongs_opts_to_lua:)) } }
+              \exp_args:NNNV
+            \group_end:
+            \tl_set:Nn \l__autolongs_id_tl \l__autolongs_id_tl
+            \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+          }
+          {
+            \str_if_eq:eeTF
+              { \lua_now:e { tex.sprint(tostring(autolongs.has_preset("\__autolongs_esc:N \l__autolongs_tmpb_tl"))) } }
+              { true }
+              {
+                \tl_set:Ne \l__autolongs_id_tl
+                  { \lua_now:e { tex.sprint(autolongs.get_preset_id("\__autolongs_esc:N \l__autolongs_tmpb_tl")) } }
+                \keys_set:ne { fontspec-opentype } { RawFeature = {autolongs=\l__autolongs_id_tl} }
+              }
+              {
+                \msg_error:nnV { autolongs } { unknown-preset } \l__autolongs_tmpa_tl
+              }
+          }
+      }
+  }
+
+\keys_define:nn { fontspec }
+  {
+    AutoLongS .code:n = { \__autolongs_fontspec_apply:n {#1} },
+    AutoLongS .default:n = { On },
+  }
+
+%% --------------------------------------------------------------------
+%% User commands
+%% --------------------------------------------------------------------
+
+\NewDocumentCommand \autolongssetup { m }
+  {
+    \group_begin:
+      \__autolongs_clear_opts:
+      \keys_set:nn { autolongs } {#1}
+      \lua_now:e { autolongs.set_default(\__autolongs_opts_to_lua:) }
+    \group_end:
+  }
+
+\NewDocumentCommand \autolongsdefine { m m }
+  {
+    \group_begin:
+      \__autolongs_clear_opts:
+      \keys_set:nn { autolongs } {#2}
+      \tl_set:Ne \l__autolongs_tmpa_tl { \exp_args:Ne \str_lowercase:n { \tl_trim_spaces:n {#1} } }
+      \lua_now:e
+        {
+          autolongs.define_preset("\__autolongs_esc:N \l__autolongs_tmpa_tl", \__autolongs_opts_to_lua:)
+        }
+    \group_end:
+  }
+
+\NewDocumentCommand \autolongson { o }
+  {
+    \IfNoValueTF {#1}
+      { \addfontfeatures { AutoLongS = On } }
+      { \addfontfeatures { AutoLongS = {#1} } }
+  }
+
+\NewDocumentCommand \autolongsoff { }
+  {
+    \addfontfeatures { AutoLongS = Off }
+  }
+
+\NewDocumentCommand \autolongs { o +m }
+  {
+    \group_begin:
+      \IfNoValueTF {#1}
+        { \autolongson }
+        { \autolongson [#1] }
+      #2
+    \group_end:
+  }
+
+\NewDocumentCommand \textshorts { +m }
+  {
+    \group_begin:
+      \autolongsoff
+      #1
+    \group_end:
+  }
+
+\NewDocumentCommand \shorts { }
+  {
+    \mode_if_math:TF { s } { s \tex_kern:D \c_zero_dim }
+  }
+
+\NewDocumentCommand \longs { }
+  {
+    \char"017F\relax
+  }
+
+\endinput
