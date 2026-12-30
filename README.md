@@ -70,11 +70,9 @@ Regenerate `autolongs.sty` and `autolongs.lua` from `autolongs.dtx`:
 luatex autolongs.ins
 ```
 
-Compile the full literate-programming documentation (including the implementation of both `autolongs.sty` and `autolongs.lua`):
+Compile the full literate-programming documentation (including the implementation of both `autolongs.sty` and `autolongs.lua`) from the repository root:
 
-```powershell
-$env:TEXINPUTS = "$PWD;$env:TEXINPUTS"
-$env:LUAINPUTS = "$PWD;$env:LUAINPUTS"
+```sh
 lualatex --output-directory=doc autolongs.dtx
 lualatex --output-directory=doc autolongs.dtx
 ```
@@ -89,16 +87,16 @@ The `samples/` directory contains standalone sample PDFs typeset in **Cormorant 
 
 Rebuild all sample PDFs with:
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File samples\build-samples.ps1
+```sh
+texlua samples/build-samples.lua
 ```
 
 ## Testing
 
 Run the automated LuaLaTeX test suites (`test-rules.tex`, `test-babel.tex`, and `test-polyglossia.tex`):
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
+```sh
+texlua tests/run-tests.lua
 ```
 
 ## Notes
