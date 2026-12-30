@@ -8,17 +8,14 @@
 -- 
 -- This is a generated file.
 -- 
--- Copyright 2026 autolongs contributors
+-- To the extent possible under law, the author(s) have dedicated all
+-- copyright and related and neighboring rights to this software to the
+-- public domain worldwide. This software is distributed without any
+-- warranty.
 -- 
--- This file may be distributed and/or modified under the
--- conditions of the LaTeX Project Public License, either
--- version 1.3c of this license or (at your option) any later
--- version.  The latest version of this license is in
--- 
---    https://www.latex-project.org/lppl.txt
--- 
--- and version 1.3c or later is part of all distributions of
--- LaTeX version 2009/09/24 or later.
+-- You should have received a copy of the CC0 Public Domain Dedication
+-- along with this software. If not, see
+-- <https://creativecommons.org/publicdomain/zero/1.0/>.
 -- 
 -- autolongs.lua
 -- Automatic contextual long s (U+017F) via LuaTeX / luaotfload GSUB injection.
